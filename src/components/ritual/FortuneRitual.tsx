@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { isRitualComplete, tickRitualProgress } from '../../lib/ritual';
 import { POEMS } from '../../constants';
 import { audioService } from '../../lib/audio';
+import { useDismiss } from '../../hooks/useDismiss';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import type { FortunePoem } from '../../types';
-import { motion } from 'framer-motion';
 
 interface FortuneRitualProps {
   onComplete: (poem: FortunePoem) => void;
@@ -22,9 +22,7 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
   const finishedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
-
-  useLockBodyScroll(true);
-  useFocusTrap(true, containerRef, onClose);
+  const { closing, requestClose } = useDismiss(onClose);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current != null) {
@@ -32,6 +30,15 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
       timerRef.current = null;
     }
   }, []);
+
+  const dismiss = useCallback(() => {
+    clearTimer();
+    setIsShaking(false);
+    requestClose();
+  }, [clearTimer, requestClose]);
+
+  useLockBodyScroll(true);
+  useFocusTrap(true, containerRef, dismiss);
 
   useEffect(() => () => clearTimer(), [clearTimer]);
 
@@ -85,22 +92,16 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[200] flex items-end justify-center overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-md sm:items-center sm:p-6"
+    <div
+      className={`fixed inset-0 z-[200] flex items-end justify-center overflow-y-auto bg-black/80 px-4 py-6 sm:items-center sm:p-6 ${closing ? 'animate-overlay-out' : 'animate-overlay-in'}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="ritual-title"
     >
-      <motion.div
+      <div
         ref={containerRef}
         tabIndex={-1}
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        className="relative my-auto w-full max-w-lg py-4 text-center text-yellow-100 outline-none sm:p-8"
+        className={`relative my-auto w-full max-w-lg py-4 text-center text-yellow-100 outline-none sm:p-8 ${closing ? 'animate-pop-out' : 'animate-pop-in'}`}
       >
         {!showPoem ? (
           <div className="flex flex-col items-center">
@@ -155,15 +156,15 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={dismiss}
               className="mt-8 min-h-11 text-sm text-yellow-200/80 transition-colors hover:text-yellow-400 sm:mt-12"
             >
               暫不求籤，直接退出
             </button>
           </div>
         ) : (
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="animate-stamp">
-            <div className="max-h-[min(40rem,calc(100dvh-3rem))] overflow-y-auto rounded-3xl border-4 border-yellow-500/50 bg-red-950/80 p-5 shadow-[0_0_50px_rgba(255,215,0,0.2)] backdrop-blur-md sm:p-8">
+          <div className="animate-stamp">
+            <div className="max-h-[min(40rem,calc(100dvh-3rem))] overflow-y-auto rounded-3xl border-4 border-yellow-500/50 bg-red-950 p-5 sm:p-8">
               <span className="mb-4 block font-serif text-5xl font-black text-red-400 sm:mb-6 sm:text-6xl">{showPoem.level}</span>
               <h3 className="mb-4 border-y border-yellow-500/20 py-2 text-xl font-bold text-yellow-200 sm:mb-6 sm:text-2xl">
                 {showPoem.title}
@@ -182,9 +183,9 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
                 領取籤詩並回頁面
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

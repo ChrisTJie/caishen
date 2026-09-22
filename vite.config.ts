@@ -27,7 +27,7 @@ export default defineConfig({
       manifest: {
         name: '發財靈籤 - 樂透選號',
         short_name: '發財靈籤',
-        description: '結合民俗儀式感的樂透選號器。僅供娛樂參考。',
+        description: '結合民俗儀式感的樂透選號器，支援大樂透、威力彩、今彩539，以及時辰真實表。僅供娛樂參考。',
         theme_color: '#991b1b',
         background_color: '#991b1b',
         display: 'standalone',
@@ -56,27 +56,11 @@ export default defineConfig({
         globIgnores: ['**/logo.png'],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-stylesheets',
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
-          {
             urlPattern: /\.mp3$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'bgm-audio',
+              cacheName: 'bgm-audio-v2',
               expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-webfonts',
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
         ],

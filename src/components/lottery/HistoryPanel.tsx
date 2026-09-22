@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import type { HistoryItem } from '../../types';
 import { setCategoryLabel } from '../../constants';
 import { countHits, parseNumberList } from '../../lib/lottery';
+import { useDismiss } from '../../hooks/useDismiss';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
-import { motion } from 'framer-motion';
 
 interface HistoryPanelProps {
   history: HistoryItem[];
@@ -19,31 +19,25 @@ export function HistoryPanel({ history, onClear, onClose }: HistoryPanelProps) {
   const winningA = useMemo(() => parseNumberList(checkInput), [checkInput]);
   const winningB = useMemo(() => parseNumberList(checkInputB), [checkInputB]);
 
+  const { closing, requestClose } = useDismiss(onClose);
   useLockBodyScroll(true);
-  useFocusTrap(true, panelRef, onClose);
+  useFocusTrap(true, panelRef, requestClose);
 
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
+      <div
+        className={`fixed inset-0 z-[110] bg-black/70 ${closing ? 'animate-overlay-out' : 'animate-overlay-in'}`}
+        onClick={requestClose}
         aria-hidden="true"
       />
 
-      <motion.div
+      <div
         ref={panelRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="history-title"
-        initial={{ x: '100%' }}
-        animate={{ x: 0 }}
-        exit={{ x: '100%' }}
-        transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-        className="fixed top-0 right-0 z-[120] flex h-full w-full max-w-full flex-col border-l border-yellow-500/30 bg-gradient-to-b from-[#4a0808] to-[#2a0505] shadow-2xl outline-none sm:max-w-sm"
+        className={`fixed top-0 right-0 z-[120] flex h-full w-full max-w-full flex-col border-l border-yellow-500/30 bg-gradient-to-b from-[#4a0808] to-[#2a0505] shadow-2xl outline-none sm:max-w-sm ${closing ? 'animate-sheet-out' : 'animate-sheet-in'}`}
       >
         <div className="flex h-full min-h-0 flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-yellow-100 sm:px-6 sm:pt-[max(1.5rem,env(safe-area-inset-top))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="mb-4 flex items-center justify-between border-b border-yellow-500/20 pb-4 sm:mb-6">
@@ -55,7 +49,7 @@ export function HistoryPanel({ history, onClear, onClose }: HistoryPanelProps) {
             </h2>
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="關閉歷史紀錄"
               className="flex h-11 w-11 items-center justify-center rounded-full text-xl text-yellow-100/80 transition-colors hover:text-yellow-400"
             >
@@ -181,7 +175,7 @@ export function HistoryPanel({ history, onClear, onClose }: HistoryPanelProps) {
             </button>
           </div>
         </div>
-      </motion.div>
+      </div>
     </>
   );
 }

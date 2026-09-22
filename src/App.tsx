@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { version } from '../package.json';
 import { LOTTERY_GAMES } from './constants';
 import { GameCard } from './components/lottery/GameCard';
 import { HistoryPanel } from './components/lottery/HistoryPanel';
 import { CustomLottery } from './components/lottery/CustomLottery';
-import { ShichenPage } from './components/shichen/ShichenPage';
 import { FortuneRitual } from './components/ritual/FortuneRitual';
 import { GoldDustCursor } from './components/layout/GoldDustCursor';
 import { Lanterns } from './components/layout/Lanterns';
 import { Particles } from './components/layout/Particles';
 import { WarningFooter } from './components/layout/WarningFooter';
 import { WealthWaves } from './components/layout/WealthWaves';
+import { ChunkBoundary } from './components/ui/ChunkBoundary';
 import { FortuneProvider, useFortune } from './context/FortuneContext';
 import { useHistory } from './hooks/useHistory';
 import { audioService } from './lib/audio';
-import { motion, AnimatePresence } from 'framer-motion';
+
+const ShichenPage = lazy(() =>
+  import('./components/shichen/ShichenPage').then((module) => ({
+    default: module.ShichenPage,
+  })),
+);
 
 function AppShell() {
   const [currentPage, setCurrentPage] = useState<'home' | 'custom' | 'shichen'>('home');
@@ -42,40 +47,49 @@ function AppShell() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [currentPage]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => {
+      root.classList.toggle('animations-paused', document.hidden);
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      document.removeEventListener('visibilitychange', sync);
+      root.classList.remove('animations-paused');
+    };
+  }, []);
+
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-red-800 text-white selection:bg-yellow-400 selection:text-red-900">
       <GoldDustCursor />
       <WarningFooter />
 
-      <AnimatePresence>
-        {isHistoryOpen ? (
-          <HistoryPanel history={history} onClear={clearHistory} onClose={closeHistory} />
-        ) : null}
-      </AnimatePresence>
+      {isHistoryOpen ? (
+        <HistoryPanel history={history} onClear={clearHistory} onClose={closeHistory} />
+      ) : null}
 
-      <AnimatePresence>
-        {isRitualOpen ? (
-          <FortuneRitual
-            onComplete={(nextPoem) => {
-              setPoem(nextPoem);
-              setIsRitualOpen(false);
-            }}
-            onClose={closeRitual}
-          />
-        ) : null}
-      </AnimatePresence>
+      {isRitualOpen ? (
+        <FortuneRitual
+          onComplete={(nextPoem) => {
+            setPoem(nextPoem);
+            setIsRitualOpen(false);
+          }}
+          onClose={closeRitual}
+        />
+      ) : null}
 
-      <nav className="fixed top-0 right-0 left-0 z-[100] flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto bg-gradient-to-b from-red-950/80 to-transparent px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md md:top-6 md:right-6 md:left-auto md:w-auto md:overflow-visible md:bg-none md:p-0 md:pt-0 md:backdrop-blur-none md:gap-4">
+      <nav className="fixed top-0 right-0 left-0 z-[100] flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto bg-red-950/92 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:top-6 md:right-6 md:left-auto md:w-auto md:overflow-visible md:bg-transparent md:p-0 md:pt-0 md:gap-4">
         <button
           type="button"
           onClick={() => void toggleBGM()}
           aria-label={isBGMOn ? '關閉所有音效' : '開啟所有音效'}
           aria-pressed={isBGMOn}
           title={isBGMOn ? '關閉所有音效' : '開啟所有音效'}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-lg backdrop-blur-md transition-all ${
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-lg transition-colors ${
             isBGMOn
-              ? 'border-yellow-400 bg-yellow-500/40 text-yellow-100'
-              : 'border-yellow-500/40 bg-red-950/50 text-yellow-100/80'
+              ? 'border-yellow-400 bg-yellow-600 text-yellow-50'
+              : 'border-yellow-500/50 bg-red-950/90 text-yellow-100'
           }`}
         >
           <span aria-hidden="true">{isBGMOn ? '🔊' : '🔇'}</span>
@@ -84,7 +98,7 @@ function AppShell() {
           <button
             type="button"
             onClick={() => setCurrentPage('home')}
-            className="min-h-11 rounded-full border border-yellow-500/50 bg-yellow-500/25 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg backdrop-blur-md transition-all hover:bg-yellow-500/40 md:px-4 md:text-sm md:text-yellow-200"
+            className="min-h-11 rounded-full border border-yellow-500/50 bg-red-950/90 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg transition-colors hover:bg-yellow-800 md:px-4 md:text-sm"
           >
             首頁
           </button>
@@ -93,7 +107,7 @@ function AppShell() {
           <button
             type="button"
             onClick={() => setCurrentPage('custom')}
-            className="min-h-11 rounded-full border border-yellow-500/50 bg-yellow-500/25 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg backdrop-blur-md transition-all hover:bg-yellow-500/40 md:px-4 md:text-sm md:text-yellow-200"
+            className="min-h-11 rounded-full border border-yellow-500/50 bg-red-950/90 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg transition-colors hover:bg-yellow-800 md:px-4 md:text-sm"
           >
             自定義
           </button>
@@ -102,7 +116,7 @@ function AppShell() {
           <button
             type="button"
             onClick={() => setCurrentPage('shichen')}
-            className="min-h-11 rounded-full border border-yellow-500/50 bg-yellow-500/25 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg backdrop-blur-md transition-all hover:bg-yellow-500/40 md:px-4 md:text-sm md:text-yellow-200"
+            className="min-h-11 rounded-full border border-yellow-500/50 bg-red-950/90 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg transition-colors hover:bg-yellow-800 md:px-4 md:text-sm"
           >
             時辰
           </button>
@@ -110,14 +124,14 @@ function AppShell() {
         <button
           type="button"
           onClick={() => setIsRitualOpen(true)}
-          className="min-h-11 rounded-full border border-red-500/50 bg-red-600/40 px-3 py-2 text-xs font-bold text-red-50 shadow-lg backdrop-blur-md transition-all hover:bg-red-600/50 md:px-4 md:text-sm md:text-red-100"
+          className="min-h-11 rounded-full border border-red-400/70 bg-red-800 px-3 py-2 text-xs font-bold text-red-50 shadow-lg transition-colors hover:bg-red-700 md:px-4 md:text-sm"
         >
           求籤
         </button>
         <button
           type="button"
           onClick={() => setIsHistoryOpen(true)}
-          className="min-h-11 rounded-full border border-yellow-500/30 bg-yellow-500/15 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg backdrop-blur-md transition-all hover:bg-yellow-500/20 md:px-4 md:text-sm md:text-yellow-100"
+          className="min-h-11 rounded-full border border-yellow-500/40 bg-red-950/90 px-3 py-2 text-xs font-bold text-yellow-50 shadow-lg transition-colors hover:bg-yellow-900 md:px-4 md:text-sm"
         >
           紀錄
         </button>
@@ -132,8 +146,8 @@ function AppShell() {
       <Lanterns />
       <WealthWaves />
 
-      <div className="pointer-events-none fixed top-1/2 left-1/2 z-[-20] flex -translate-x-1/2 -translate-y-1/2 select-none flex-col items-center justify-center opacity-10 mix-blend-multiply">
-        <span className="rotate-12 font-serif text-[40vh] leading-none font-black text-[#2a0505] blur-[2px] md:text-[60vh]">
+      <div className="pointer-events-none fixed top-1/2 left-1/2 z-[-20] flex -translate-x-1/2 -translate-y-1/2 select-none flex-col items-center justify-center opacity-10">
+        <span className="rotate-12 font-serif text-[40vh] leading-none font-black text-[#2a0505] md:text-[60vh]">
           馬
         </span>
       </div>
@@ -165,57 +179,43 @@ function AppShell() {
         </div>
       </header>
 
-      <AnimatePresence mode="wait">
+      <div key={currentPage} className="animate-page-in">
         {currentPage === 'home' ? (
-          <motion.div
-            key="home"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            transition={{ duration: 0.5, ease: 'easeInOut' }}
-          >
-            <main className="relative z-10 container mx-auto max-w-6xl px-4 pb-8">
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-3">
-                {Object.values(LOTTERY_GAMES).map((game) => (
-                  <GameCard
-                    key={game.id}
-                    config={game}
-                    onSave={(sets) => addToHistory(game.name, sets, poem)}
-                  />
-                ))}
-              </div>
-            </main>
-          </motion.div>
+          <main className="relative z-10 container mx-auto max-w-6xl px-4 pb-8">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-3">
+              {Object.values(LOTTERY_GAMES).map((game) => (
+                <GameCard
+                  key={game.id}
+                  config={game}
+                  onSave={(sets) => addToHistory(game.name, sets, poem)}
+                />
+              ))}
+            </div>
+          </main>
         ) : currentPage === 'custom' ? (
-          <motion.div
-            key="custom"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.5, ease: 'easeInOut' }}
-          >
-            <main className="relative z-10 container mx-auto max-w-6xl px-4 pb-8">
-              <CustomLottery onSave={(name, sets) => addToHistory(name, sets, poem)} />
-            </main>
-          </motion.div>
+          <main className="relative z-10 container mx-auto max-w-6xl px-4 pb-8">
+            <CustomLottery onSave={(name, sets) => addToHistory(name, sets, poem)} />
+          </main>
         ) : (
-          <motion.div
-            key="shichen"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.5, ease: 'easeInOut' }}
-          >
-            <main className="relative z-10 container mx-auto max-w-6xl px-4 pb-8">
-              <ShichenPage />
-            </main>
-          </motion.div>
+          <main className="relative z-10 container mx-auto max-w-6xl px-4 pb-8">
+            <ChunkBoundary>
+              <Suspense
+                fallback={
+                  <p className="py-24 text-center text-sm text-yellow-100/80" role="status">
+                    載入時辰表…
+                  </p>
+                }
+              >
+                <ShichenPage />
+              </Suspense>
+            </ChunkBoundary>
+          </main>
         )}
-      </AnimatePresence>
+      </div>
 
       <footer className="relative z-20 mb-[calc(5.75rem+env(safe-area-inset-bottom))] px-4 pb-6 text-center font-mono text-xs text-yellow-100/70">
         <div className="mb-2">
-          <span className="inline-block cursor-default rounded border border-yellow-200/20 bg-red-900/40 px-2 py-1 shadow-sm backdrop-blur-sm">
+          <span className="inline-block cursor-default rounded border border-yellow-200/20 bg-red-950/80 px-2 py-1">
             丙午年特別版 v{version}
           </span>
         </div>

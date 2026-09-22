@@ -4,6 +4,14 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import './styles/index.css';
 
+const RETIRED_CACHES = ['bgm-audio', 'google-fonts-stylesheets', 'google-fonts-webfonts'];
+
+if (typeof caches !== 'undefined') {
+  for (const name of RETIRED_CACHES) {
+    void caches.delete(name);
+  }
+}
+
 registerSW({ immediate: true });
 
 const rootElement = document.getElementById('root');

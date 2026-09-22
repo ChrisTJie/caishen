@@ -30,7 +30,7 @@ export const Particles = memo(function Particles() {
       {particles.map((particle) => (
         <div
           key={particle.id}
-          className="particle absolute bg-yellow-400/30 blur-[1px] will-change-transform"
+          className="particle absolute bg-yellow-400/30"
           style={{
             left: `${particle.left}%`,
             width: `${particle.size}px`,

@@ -4,7 +4,7 @@ export const Lanterns = memo(function Lanterns() {
   return (
     <div className="pointer-events-none hidden lg:block" aria-hidden="true">
       <div
-        className="animate-swing fixed top-0 left-4 z-0 origin-top will-change-transform md:left-12"
+        className="animate-swing fixed top-0 left-4 z-0 origin-top md:left-12"
         style={{ animationDelay: '0s' }}
       >
         <div className="mx-auto h-16 w-1 bg-yellow-600 md:h-24"></div>
@@ -22,7 +22,7 @@ export const Lanterns = memo(function Lanterns() {
       </div>
 
       <div
-        className="animate-swing fixed top-0 right-4 z-0 origin-top will-change-transform md:right-12"
+        className="animate-swing fixed top-0 right-4 z-0 origin-top md:right-12"
         style={{ animationDelay: '-3s' }}
       >
         <div className="mx-auto h-10 w-1 bg-yellow-600 md:h-16"></div>

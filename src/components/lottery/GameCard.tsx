@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { LotteryConfig, NumberSet } from '../../types';
 import { Ball } from './Ball';
 import { GameRules } from './GameRules';
@@ -40,26 +40,75 @@ export function GameCard({ config, onSave }: GameCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const glareRef = useRef<HTMLDivElement>(null);
   const digitRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
+  const tiltFrameRef = useRef<number | null>(null);
+  const tiltResetRef = useRef<number | null>(null);
 
-  const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current || !glareRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+  useEffect(
+    () => () => {
+      if (tiltFrameRef.current != null) cancelAnimationFrame(tiltFrameRef.current);
+      if (tiltResetRef.current != null) window.clearTimeout(tiltResetRef.current);
+    },
+    [],
+  );
+
+  const applyTilt = () => {
+    tiltFrameRef.current = null;
+    const card = cardRef.current;
+    const glare = glareRef.current;
+    const point = pointerRef.current;
+    if (!card || !glare || !point) return;
+    const rect = card.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const x = point.x - rect.left;
+    const y = point.y - rect.top;
     const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -5;
     const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 5;
-    cardRef.current.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    glareRef.current.style.transform = `translate(${rotateY * 2}%, ${rotateX * 2}%) scale(1.5)`;
-    glareRef.current.style.background = `radial-gradient(circle at ${50 - rotateY * 5}% ${50 - rotateX * 5}%, rgba(255,255,255,0.4), transparent 50%)`;
+    card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    glare.style.transform = `translate(${rotateY * 2}%, ${rotateX * 2}%) scale(1.5)`;
+    glare.style.background = `radial-gradient(circle at ${50 - rotateY * 5}% ${50 - rotateX * 5}%, rgba(255,255,255,0.4), transparent 50%)`;
+  };
+
+  const handleMouseEnter = () => {
+    if (tiltResetRef.current != null) {
+      window.clearTimeout(tiltResetRef.current);
+      tiltResetRef.current = null;
+    }
+    cardRef.current?.classList.add('will-change-transform');
+    glareRef.current?.classList.add('will-change-transform');
+  };
+
+  const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
+    pointerRef.current = { x: event.clientX, y: event.clientY };
+    if (cardRef.current) cardRef.current.style.transition = 'none';
+    if (glareRef.current) glareRef.current.style.transition = 'none';
+    if (tiltFrameRef.current == null) {
+      tiltFrameRef.current = requestAnimationFrame(applyTilt);
+    }
   };
 
   const handleMouseLeave = () => {
-    if (cardRef.current) cardRef.current.style.transform = 'rotateX(0deg) rotateY(0deg)';
-    if (glareRef.current) {
-      glareRef.current.style.transform = 'translate(0%, 0%) scale(1.5)';
-      glareRef.current.style.background =
+    if (tiltFrameRef.current != null) {
+      cancelAnimationFrame(tiltFrameRef.current);
+      tiltFrameRef.current = null;
+    }
+    const card = cardRef.current;
+    const glare = glareRef.current;
+    if (card) {
+      card.style.transition = 'transform 0.35s ease-out';
+      card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    }
+    if (glare) {
+      glare.style.transition = 'transform 0.35s ease-out';
+      glare.style.transform = 'translate(0%, 0%) scale(1.5)';
+      glare.style.background =
         'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4), transparent 50%)';
     }
+    tiltResetRef.current = window.setTimeout(() => {
+      tiltResetRef.current = null;
+      card?.classList.remove('will-change-transform');
+      glare?.classList.remove('will-change-transform');
+    }, 350);
   };
 
   const triggerCelebration = () => {
@@ -117,13 +166,11 @@ export function GameCard({ config, onSave }: GameCardProps) {
   return (
     <div
       className="perspective-container h-full"
+      onMouseEnter={enableTilt ? handleMouseEnter : undefined}
       onMouseMove={enableTilt ? handleMouseMove : undefined}
       onMouseLeave={enableTilt ? handleMouseLeave : undefined}
     >
-      <div
-        ref={cardRef}
-        className="preserve-3d relative h-full will-change-transform transition-transform duration-100 ease-linear"
-      >
+      <div ref={cardRef} className="preserve-3d relative h-full">
         <div
           className={`absolute -inset-1 bg-gradient-to-br ${config.color} rounded-2xl opacity-40 blur-md transition duration-500`}
           style={{ transform: 'translateZ(-20px)' }}
@@ -132,7 +179,7 @@ export function GameCard({ config, onSave }: GameCardProps) {
         <div className="relative flex h-full flex-col items-center overflow-hidden rounded-2xl border border-yellow-500/30 bg-gradient-to-b from-[#5c0b0b] to-[#2a0505] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.5)] sm:p-6">
           <div
             ref={glareRef}
-            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-tr from-transparent via-white to-transparent opacity-30 mix-blend-overlay will-change-transform"
+            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-tr from-transparent via-white to-transparent opacity-30 mix-blend-overlay"
             style={{
               transform: 'scale(1.5)',
               background: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.4), transparent 50%)',

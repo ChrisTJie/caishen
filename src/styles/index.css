@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
-  --font-serif: "Noto Serif TC", "PMingLiU", serif;
+  --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-serif: "PMingLiU", "Songti TC", "Noto Serif TC", serif;
 }
 
 @layer base {
@@ -302,6 +302,114 @@
   animation: fade-in-up 0.5s ease-out;
 }
 
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-page-in {
+  animation: page-in 0.35s ease-out;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-overlay-in {
+  animation: overlay-in 0.25s ease-out;
+}
+
+@keyframes overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.animate-overlay-out {
+  animation: overlay-out 0.28s ease-in forwards;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-sheet-in {
+  animation: sheet-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheet-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.animate-sheet-out {
+  animation: sheet-out 0.28s ease-in forwards;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 0.28s ease-out;
+}
+
+@keyframes pop-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.animate-pop-out {
+  animation: pop-out 0.22s ease-in forwards;
+}
+
+html.animations-paused .animate-swing,
+html.animations-paused .animate-wave,
+html.animations-paused .particle,
+html.animations-paused .coin-particle,
+html.animations-paused .confetti,
+html.animations-paused .animate-shake,
+html.animations-paused .shimmer,
+html.animations-paused .god-ray {
+  animation-play-state: paused;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
@@ -335,7 +443,14 @@
   .animate-fade-in-up,
   .animate-bounce,
   .animate-pulse,
-  .animate-ping {
+  .animate-ping,
+  .animate-page-in,
+  .animate-overlay-in,
+  .animate-overlay-out,
+  .animate-sheet-in,
+  .animate-sheet-out,
+  .animate-pop-in,
+  .animate-pop-out {
     animation: none !important;
   }
 }

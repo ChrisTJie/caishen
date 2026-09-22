@@ -1,4 +1,4 @@
-const BGM_SRC = `${import.meta.env.BASE_URL}viacheslavstarostin-chinese-lunar-new-year-465871.mp3`;
+const BGM_SRC = `${import.meta.env.BASE_URL}bgm-lunar-new-year.mp3`;
 const BGM_VOLUME = 0.18;
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
@@ -87,7 +87,7 @@ class AudioService {
     if (this.bgm) return this.bgm;
     const audio = new Audio(BGM_SRC);
     audio.loop = true;
-    audio.preload = 'auto';
+    audio.preload = 'none';
     audio.volume = BGM_VOLUME;
     audio.addEventListener('error', () => {
       if (!this.muted) this.startFallbackBGM();

@@ -4,7 +4,7 @@ export const WealthWaves = memo(function WealthWaves() {
   return (
     <div className="pointer-events-none fixed right-0 bottom-0 left-0 z-0 h-24 overflow-hidden md:h-48">
       <div
-        className="animate-wave absolute bottom-0 left-0 h-full w-[200%] text-yellow-700 opacity-30 will-change-transform"
+        className="animate-wave absolute bottom-0 left-0 h-full w-[200%] text-yellow-700 opacity-30"
         style={{ animationDuration: '30s' }}
       >
         <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="h-full w-full fill-current">
@@ -15,7 +15,7 @@ export const WealthWaves = memo(function WealthWaves() {
         </svg>
       </div>
       <div
-        className="animate-wave absolute bottom-0 left-0 h-full w-[200%] text-yellow-500 opacity-40 will-change-transform"
+        className="animate-wave absolute bottom-0 left-0 h-full w-[200%] text-yellow-500 opacity-40"
         style={{ animationDuration: '20s', animationDelay: '-5s' }}
       >
         <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="h-full w-full fill-current">
@@ -26,7 +26,7 @@ export const WealthWaves = memo(function WealthWaves() {
         </svg>
       </div>
       <div
-        className="animate-wave absolute bottom-0 left-0 h-full w-[200%] text-yellow-300 opacity-30 will-change-transform"
+        className="animate-wave absolute bottom-0 left-0 h-full w-[200%] text-yellow-300 opacity-30"
         style={{ animationDuration: '15s', animationDelay: '-2s' }}
       >
         <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="h-full w-full fill-current">
