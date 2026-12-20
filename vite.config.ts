@@ -15,15 +15,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       injectRegister: false,
       registerType: 'autoUpdate',
-      includeAssets: [
-        'favicon.ico',
-        'favicon.svg',
-        'apple-touch-icon.png',
-        'mask-icon.svg',
-        'oriental-tiles.svg',
-      ],
       manifest: {
         name: '發財靈籤 - 樂透選號',
         short_name: '發財靈籤',
@@ -51,19 +47,9 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,mp3}'],
         globIgnores: ['**/logo.png'],
-        runtimeCaching: [
-          {
-            urlPattern: /\.mp3$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'bgm-audio-v2',
-              expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 },
-            },
-          },
-        ],
       },
     }),
   ],
