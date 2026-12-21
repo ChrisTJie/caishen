@@ -1,141 +1,213 @@
-import { useEffect, useRef, useState } from 'react';
-import { Ball } from './Ball';
-import { GameRules } from './GameRules';
+import { useRef, useState } from 'react';
+import { Icon } from '../layout/Icon';
+import { PageBanner } from '../layout/PageBanner';
 import { generateDraw, validateCustomRange, writeNumberSet } from '../../lib/lottery';
 import { createPreset, loadPresets, savePresets } from '../../lib/presets';
 import { PRESET_LIMIT } from '../../constants';
 import { useFortune } from '../../context/FortuneContext';
 import { useRollingDraw } from '../../hooks/useRollingDraw';
 import { ShareButton } from '../ui/ShareButton';
-import type { CustomPreset } from '../../types';
+import type { CustomPreset, NumberSet, NumberRange } from '../../types';
 
 interface CustomLotteryProps {
-  onSave: (name: string, sets: { zoneA: number[]; zoneB?: number[] }[]) => void;
+  onSave: (name: string, sets: NumberSet[]) => void;
 }
+
+const fields = [
+  ['min', '最小值'],
+  ['max', '最大值'],
+  ['count', '選號個數'],
+] as const;
 
 export function CustomLottery({ onSave }: CustomLotteryProps) {
   const { poem } = useFortune();
-  const [min, setMin] = useState(1);
-  const [max, setMax] = useState(49);
-  const [count, setCount] = useState(6);
+  const [inputs, setInputs] = useState({ min: '1', max: '49', count: '6' });
+  const [drawnRange, setDrawnRange] = useState<NumberRange | null>(null);
   const [presetName, setPresetName] = useState('');
-  const [presets, setPresets] = useState<CustomPreset[]>(() => loadPresets());
+  const [presets, setPresets] = useState(loadPresets);
+  const [storageError, setStorageError] = useState(false);
   const { loading, result, display, start } = useRollingDraw();
   const digitRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const error = validateCustomRange(min, max, count);
+  const min = Number(inputs.min),
+    max = Number(inputs.max),
+    count = Number(inputs.count);
+  const error = Object.values(inputs).includes('')
+    ? '請填寫所有欄位。'
+    : validateCustomRange(min, max, count);
 
-  useEffect(() => {
-    savePresets(presets);
-  }, [presets]);
-
-  const handleGenerate = async () => {
+  async function handleGenerate() {
     if (error || loading) return;
-    const preview = () => generateDraw({ min, max, count });
+    const range = { min, max, count };
+    const preview = () => generateDraw(range);
     const final = preview();
+    setDrawnRange(range);
     await start(preview, final, {
       onFrame: (next) => writeNumberSet(next, digitRefs.current),
     });
     onSave('自定義選號', [final]);
-  };
+  }
 
-  const handleSavePreset = () => {
+  function updatePresets(next: CustomPreset[]) {
+    setPresets(next);
+    try {
+      savePresets(next);
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  function handleSavePreset() {
     if (error) return;
     const next = createPreset(presetName, min, max, count);
-    setPresets((prev) => [next, ...prev].slice(0, PRESET_LIMIT));
+    updatePresets([next, ...presets].slice(0, PRESET_LIMIT));
     setPresetName('');
-  };
+  }
 
   return (
-    <div className="animate-fade-in mx-auto max-w-4xl">
-      <div className="rounded-2xl border border-yellow-500/30 bg-gradient-to-b from-[#5c0b0b] to-[#2a0505] p-5 shadow-2xl sm:rounded-3xl sm:p-8 md:p-12">
-        <header className="relative mb-8 text-center md:mb-12">
-          <h2 className="mb-3 bg-gradient-to-b from-yellow-200 to-yellow-600 bg-clip-text text-3xl font-black text-transparent sm:text-4xl md:text-6xl">
-            自定義選號
-          </h2>
-          <p className="text-sm tracking-wide text-yellow-200/80 md:tracking-widest">打造專屬您的發財靈感</p>
-        </header>
-
-        <div className="mb-8">
-          <GameRules>自由設定最小值、最大值與選號個數，使用不放回抽樣。僅供娛樂，不會提高中獎機率。</GameRules>
-        </div>
-
-        <div className="mb-8 grid grid-cols-1 gap-4 sm:gap-8 md:grid-cols-3">
-          <label className="space-y-2">
-            <span className="ml-1 block text-sm font-bold text-yellow-500/80">最小值</span>
+    <>
+      <PageBanner title="自訂選號">設定號碼範圍與個數，每次隨機選出不重複的號碼。</PageBanner>
+      <div className="custom-grid">
+        <form
+          className="paper-card custom-form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleGenerate();
+          }}
+        >
+          <h3 className="paper-title">
+            <Icon name="sliders" />
+            選號規則
+          </h3>
+          <fieldset className="range-fields" disabled={loading}>
+            {fields.map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  className="paper-field"
+                  type="number"
+                  value={inputs[key]}
+                  onChange={(event) => setInputs({ ...inputs, [key]: event.target.value })}
+                />
+              </label>
+            ))}
+          </fieldset>
+          {error ? (
+            <p className="field-error" role="alert">
+              {error}
+            </p>
+          ) : (
+            <p className="paper-hint">
+              從 {max - min + 1} 個號碼中選出 {count} 個。
+            </p>
+          )}
+          <button className="draw-button" disabled={loading || !!error}>
+            <Icon name="dice" />
+            {loading ? '選號中…' : result ? '重新選號' : '立即選號'}
+          </button>
+        </form>
+        <section className="paper-card custom-result">
+          <h3 className="paper-title">
+            <Icon name="dice" />
+            選號結果
+          </h3>
+          {display && drawnRange ? (
+            <>
+              <p className="paper-hint">
+                {drawnRange.min} 至 {drawnRange.max} · 共 {drawnRange.count} 碼
+              </p>
+              <div className="result-balls" aria-hidden={loading}>
+                {display.zoneA.map((n, i) => (
+                  <span
+                    key={i}
+                    ref={(node) => {
+                      digitRefs.current[i] = node;
+                    }}
+                  >
+                    {String(n).padStart(2, '0')}
+                  </span>
+                ))}
+              </div>
+              {result && !loading && (
+                <div className="ticket-share">
+                  {poem && (
+                    <span>
+                      {poem.level} · {poem.title}
+                    </span>
+                  )}
+                  <ShareButton
+                    content={{ gameName: '自訂選號', sets: [result], fortune: poem }}
+                    label="分享今日好運"
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="result-empty">
+              <div className="result-balls" aria-hidden="true">
+                {Array.from({ length: error ? 3 : Math.min(6, count) }, (_, i) => (
+                  <span key={i}>?</span>
+                ))}
+              </div>
+              <p className="paper-hint">選號後會自動儲存至歷史紀錄。</p>
+            </div>
+          )}
+          <span className="sr-only" role="status">
+            {loading ? '選號中' : result?.zoneA.join('、')}
+          </span>
+        </section>
+        <section className="paper-card preset-card">
+          <h3 className="paper-title">
+            <Icon name="star" />
+            常用規則{' '}
+            <small>
+              {presets.length} / {PRESET_LIMIT}
+            </small>
+          </h3>
+          <form
+            className="inline-fields"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSavePreset();
+            }}
+          >
             <input
-              type="number"
-              value={min}
-              onChange={(event) => setMin(Number(event.target.value))}
-              className="w-full rounded-xl border border-yellow-500/20 bg-red-950/50 px-4 py-3 font-mono text-base text-yellow-100 transition-all focus:border-yellow-500/50 focus:outline-none"
-            />
-          </label>
-          <label className="space-y-2">
-            <span className="ml-1 block text-sm font-bold text-yellow-500/80">最大值</span>
-            <input
-              type="number"
-              value={max}
-              onChange={(event) => setMax(Number(event.target.value))}
-              className="w-full rounded-xl border border-yellow-500/20 bg-red-950/50 px-4 py-3 font-mono text-base text-yellow-100 transition-all focus:border-yellow-500/50 focus:outline-none"
-            />
-          </label>
-          <label className="space-y-2">
-            <span className="ml-1 block text-sm font-bold text-yellow-500/80">選號個數</span>
-            <input
-              type="number"
-              value={count}
-              onChange={(event) => setCount(Number(event.target.value))}
-              className="w-full rounded-xl border border-yellow-500/20 bg-red-950/50 px-4 py-3 font-mono text-base text-yellow-100 transition-all focus:border-yellow-500/50 focus:outline-none"
-            />
-          </label>
-        </div>
-
-        {error ? (
-          <p className="mb-6 text-center text-sm font-bold text-yellow-200" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="mb-10 rounded-2xl border border-yellow-500/15 bg-red-950/30 p-4">
-          <p className="mb-3 text-sm font-bold tracking-wide text-yellow-200/80">規則預設</p>
-          <div className="mb-4 flex flex-col gap-3 md:flex-row">
-            <input
-              type="text"
+              className="paper-field"
+              aria-label="規則名稱"
+              placeholder="規則名稱，例如大樂透"
               value={presetName}
-              onChange={(event) => setPresetName(event.target.value)}
-              placeholder="例如：大樂透"
-              className="min-h-11 flex-1 rounded-xl border border-yellow-500/20 bg-red-950/50 px-4 py-2 text-base text-yellow-100 focus:border-yellow-500/50 focus:outline-none"
+              onChange={(e) => setPresetName(e.target.value)}
             />
-            <button
-              type="button"
-              onClick={handleSavePreset}
-              disabled={Boolean(error)}
-              className="min-h-11 rounded-xl border border-yellow-500/40 px-4 py-2 text-sm font-bold text-yellow-50 hover:bg-yellow-500/10 disabled:opacity-40"
-            >
+            <button className="paper-button" disabled={!!error || loading}>
               儲存目前規則
             </button>
-          </div>
+          </form>
+          {storageError && (
+            <p className="field-error" role="alert">
+              無法儲存至本機，離開此頁後將失去變更。
+            </p>
+          )}
           {presets.length === 0 ? (
-            <p className="text-xs text-yellow-100/50">尚無預設，儲存後可一鍵套用。</p>
+            <p className="paper-hint">儲存後，點選規則名稱即可套用。</p>
           ) : (
-            <ul className="flex flex-wrap gap-2">
-              {presets.map((preset) => (
-                <li key={preset.id} className="flex items-center gap-1 rounded-full border border-yellow-500/20 bg-yellow-500/10 px-2 py-1">
+            <ul className="preset-list">
+              {presets.map((p) => (
+                <li key={p.id}>
                   <button
-                    type="button"
-                    onClick={() => {
-                      setMin(preset.min);
-                      setMax(preset.max);
-                      setCount(preset.count);
-                    }}
-                    className="px-2 text-sm text-yellow-100"
+                    disabled={loading}
+                    onClick={() =>
+                      setInputs({ min: String(p.min), max: String(p.max), count: String(p.count) })
+                    }
                   >
-                    {preset.name}（{preset.count} 碼 {preset.min}-{preset.max}）
+                    <strong>{p.name}</strong>
+                    <span>
+                      {p.min} 至 {p.max} · 選 {p.count} 碼
+                    </span>
                   </button>
                   <button
-                    type="button"
-                    aria-label={`刪除預設 ${preset.name}`}
-                    onClick={() => setPresets((prev) => prev.filter((item) => item.id !== preset.id))}
-                    className="flex h-11 w-11 items-center justify-center text-lg text-yellow-500/70 hover:text-yellow-200"
+                    aria-label={'刪除預設 ' + p.name}
+                    onClick={() => updatePresets(presets.filter((item) => item.id !== p.id))}
                   >
                     ×
                   </button>
@@ -143,52 +215,8 @@ export function CustomLottery({ onSave }: CustomLotteryProps) {
               ))}
             </ul>
           )}
-        </div>
-
-        <div className="mb-8 flex justify-center md:mb-12">
-          <button
-            type="button"
-            onClick={() => void handleGenerate()}
-            disabled={loading || Boolean(error)}
-            className="group relative w-full max-w-md rounded-2xl bg-gradient-to-r from-yellow-400 to-yellow-600 px-6 py-4 text-lg font-black text-black shadow-lg transition-all hover:-translate-y-1 hover:shadow-yellow-500/20 active:scale-95 disabled:opacity-30 disabled:grayscale sm:w-auto sm:px-12 sm:text-xl"
-          >
-            <span className="relative z-10 flex items-center justify-center gap-3">
-              {loading ? '🔮 感應中...' : '🎲 立即生成'}
-            </span>
-            {loading ? <div className="absolute inset-0 animate-pulse rounded-2xl bg-white/20"></div> : null}
-          </button>
-        </div>
-
-        {display ? (
-          <div className="animate-stamp flex flex-col items-center">
-            <div className="flex flex-wrap justify-center gap-1 rounded-3xl border border-yellow-500/10 bg-yellow-500/5 p-3 shadow-inner sm:gap-4 sm:p-8">
-              {display.zoneA.map((n, i) => (
-                <Ball
-                  key={`custom-${i}`}
-                  number={n}
-                  isRolling={loading}
-                  delay={i * 100}
-                  digitRef={
-                    loading
-                      ? (node) => {
-                          digitRefs.current[i] = node;
-                        }
-                      : undefined
-                  }
-                />
-              ))}
-            </div>
-            <div className="mt-6 text-center font-serif text-xl font-black tracking-wide text-yellow-300 sm:mt-8 sm:text-2xl sm:tracking-widest">
-              {poem ? `${poem.level} • ${poem.title}` : '財星高照'}
-            </div>
-            {result && !loading ? (
-              <div className="mt-8 flex justify-center">
-                <ShareButton content={{ gameName: '自定義選號', sets: [result], fortune: poem }} label="分享今日好運" />
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        </section>
       </div>
-    </div>
+    </>
   );
 }

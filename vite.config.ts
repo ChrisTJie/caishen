@@ -24,8 +24,8 @@ export default defineConfig({
         name: '發財靈籤 - 樂透選號',
         short_name: '發財靈籤',
         description: '結合民俗儀式感的樂透選號器，支援大樂透、威力彩、今彩539，以及時辰真實表。僅供娛樂參考。',
-        theme_color: '#991b1b',
-        background_color: '#991b1b',
+        theme_color: '#fffcf6',
+        background_color: '#faf5eb',
         display: 'standalone',
         lang: 'zh-Hant-TW',
         icons: [

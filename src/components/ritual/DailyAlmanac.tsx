@@ -10,8 +10,8 @@ export default function DailyAlmanac({ today }: { today: string }) {
 
   const hasMore = day.dayYi.length > PREVIEW_COUNT || day.dayJi.length > PREVIEW_COUNT;
   return (
-    <div className="my-3 border-b border-amber-200/20 pb-3 text-sm">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-bold text-amber-100">
+    <div className="mt-1.5 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-200/25 pb-3 font-bold leading-relaxed text-amber-100">
         <span>{day.lunarDate}</span>
         <span>
           {day.yearGanZhi}年 · 生肖{day.yearShengXiao}
@@ -23,7 +23,7 @@ export default function DailyAlmanac({ today }: { today: string }) {
         )}
       </div>
       <div className="mt-2 flex items-center justify-between">
-        <h3 className="text-xs text-amber-200/85">今日黃曆 · 全日宜忌</h3>
+        <h4 className="text-sm text-amber-100/90">全日宜忌</h4>
         {hasMore && (
           <button
             type="button"

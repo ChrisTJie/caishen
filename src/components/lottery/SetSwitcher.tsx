@@ -23,11 +23,10 @@ export function SetSwitcher({
 
   return (
     <div className="w-full">
-      <p className="mb-2 text-center text-xs font-bold tracking-wide text-yellow-200/85">檢視組別</p>
       <div
         role="tablist"
         aria-label="檢視選號組別"
-        className="grid grid-cols-5 gap-1"
+        className="mb-3 grid grid-cols-5 gap-1"
         onKeyDown={(event) => {
           if (disabled) return;
           if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -55,20 +54,13 @@ export function SetSwitcher({
               tabIndex={selected ? 0 : -1}
               disabled={disabled}
               onClick={() => onChange(index)}
-              className={`flex min-h-11 items-center justify-center rounded-xl border px-1 text-sm font-black ${
-                selected
-                  ? 'border-yellow-400 bg-yellow-500/35 text-yellow-50 shadow-[0_0_12px_rgba(250,204,21,0.25)]'
-                  : 'border-yellow-500/20 bg-red-950/50 text-yellow-200/70 hover:border-yellow-500/40 hover:text-yellow-100'
-              }`}
+              className="flex min-h-11 items-center justify-center rounded-xl border px-1 text-sm font-bold"
             >
               {label}
             </button>
           );
         })}
       </div>
-      <p className="mt-2 text-center text-xs text-yellow-100/75" aria-live="polite">
-        目前顯示：{setCategoryLabel(activeIndex)}
-      </p>
     </div>
   );
 }
