@@ -1,7 +1,26 @@
-import { HISTORY_LIMIT } from '../constants';
+import { HISTORY_LIMIT, LOTTERY_GAMES } from '../constants';
 import type { FortuneLevel, HistoryItem, NumberSet } from '../types';
 
 export const HISTORY_KEY = 'lottery_history';
+
+export function supportsDraw(name: string) {
+  return Object.values(LOTTERY_GAMES).some((game) => game.name === name);
+}
+
+export function parsePeriod(value: unknown): string | undefined {
+  if (typeof value !== 'string') return;
+  const digits = value.trim().replace(/[０-９]/g, (c) => String(c.charCodeAt(0) - 65296));
+  if (/^[0-9]{1,20}$/.test(digits)) return digits;
+}
+
+export function updatePeriod(items: HistoryItem[], id: string, period?: string) {
+  if (period !== undefined && !parsePeriod(period)) throw new Error('期別格式錯誤');
+  return items.map((item) =>
+    item.id === id && supportsDraw(item.gameName)
+      ? { ...item, drawPeriod: parsePeriod(period) }
+      : item,
+  );
+}
 
 const FORTUNE_LEVELS: FortuneLevel[] = ['大吉', '中吉', '小吉', '吉'];
 
@@ -47,6 +66,7 @@ export function normalizeHistoryItem(raw: unknown): HistoryItem | null {
   return {
     id: item.id,
     gameName: item.gameName,
+    drawPeriod: supportsDraw(item.gameName) ? parsePeriod(item.drawPeriod) : undefined,
     timestamp:
       typeof item.timestamp === 'number' && Number.isFinite(new Date(item.timestamp).getTime())
         ? item.timestamp
@@ -117,6 +137,7 @@ export function mergeBackup(items: HistoryItem[], raw: string) {
     if (
       !item ||
       !item.id ||
+      item.drawPeriod !== entry.drawPeriod ||
       item.timestamp !== entry.timestamp ||
       JSON.stringify(item.sets) !== JSON.stringify(entry.sets)
     )

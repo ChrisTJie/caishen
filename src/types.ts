@@ -28,6 +28,7 @@ export interface GeneratedNumbers extends NumberSet {
 }
 
 export interface HistoryItem {
+  drawPeriod?: string;
   favorite?: boolean;
   id: string;
   gameName: string;

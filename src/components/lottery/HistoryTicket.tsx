@@ -1,16 +1,17 @@
 import type { NumberSet } from '../../types';
-import { checkTicket, type Draw } from '../../lib/checkDraw';
+import type { checkTicket, Draw } from '../../lib/checkDraw';
 
 export function HistoryTicket({
   set,
   draw,
+  result,
   label,
 }: {
   set: NumberSet;
   draw?: Draw;
+  result: ReturnType<typeof checkTicket> | undefined;
   label?: string;
 }) {
-  const result = draw && checkTicket(set, draw);
   const special = draw?.game.id === 'bigLotto';
   return (
     <div>

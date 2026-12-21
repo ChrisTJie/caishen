@@ -1,6 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
-import { loadHistory, saveHistory, createId, prependHistory, mergeBackup } from '../lib/history';
+import {
+  loadHistory,
+  saveHistory,
+  createId,
+  prependHistory,
+  mergeBackup,
+  updatePeriod,
+} from '../lib/history';
 import type { FortunePoem, HistoryItem, NumberSet } from '../types';
+import { applyPeriods, type PeriodBatch } from '../lib/periodBatch';
 
 export function useHistory() {
   const [history, setHistory] = useState(loadHistory);
@@ -47,6 +55,13 @@ export function useHistory() {
     warning,
     addToHistory,
     onImport,
+    onPeriodBatch: (batch: PeriodBatch) => {
+      const next = applyPeriods(current.current, batch);
+      if (!next) return false;
+      update(next);
+      return true;
+    },
+    onPeriod: (id: string, period?: string) => update(updatePeriod(current.current, id, period)),
     onClear: () => update([]),
     onRemove: (id: string) => update(current.current.filter((item) => item.id !== id)),
     onFavorite: (id: string) =>

@@ -54,7 +54,10 @@ const prizes: Record<LotteryType, Record<number, [string | null, string?]>> = {
 };
 
 export function checkTicket(set: NumberSet, { game, main, extra }: Draw) {
-  if (validate(set.zoneA, game.zoneA) || (game.zoneB && validate(set.zoneB ?? [], game.zoneB)))
+  if (
+    validate(set.zoneA, game.zoneA) ||
+    (game.zoneB ? validate(set.zoneB ?? [], game.zoneB) : set.zoneB?.length)
+  )
     return null;
   const hits = countHits(set.zoneA, main);
   const bonus =
