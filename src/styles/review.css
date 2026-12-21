@@ -1,0 +1,149 @@
+.review-toggle,
+.review-return {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.review-toggle {
+  width: 100%;
+  padding: 10px clamp(16px, 3vw, 42px);
+  color: #ffe8ac;
+  background: #43070e47;
+  border-top: 1px solid #ffd18944;
+  scroll-margin-top: 78px;
+}
+.review-toggle:hover {
+  background: #43070e66;
+}
+.fortune-app .review-toggle:focus-visible {
+  outline-offset: -4px;
+  outline-color: #ffe8ac;
+}
+.review-toggle span {
+  font-size: 0.82rem;
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: #fff1c71c;
+}
+.review-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+#review-content {
+  color: var(--ink);
+  background: #f6ecda;
+  padding: clamp(14px, 2vw, 26px);
+}
+.review-filters,
+.review-columns {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.review-filters {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: end;
+  margin-bottom: 8px;
+}
+.review-filters label {
+  font-size: 0.9rem;
+  font-weight: bold;
+  min-width: 0;
+}
+.review-filters .paper-field {
+  margin-top: 6px;
+}
+.review-columns {
+  margin-top: 16px;
+  align-items: start;
+}
+.review-columns .poem-paper {
+  margin: 0;
+  text-align: center;
+  min-width: 0;
+}
+.review-columns .poem-seal {
+  display: inline-block;
+  margin: 0 10px 0 0;
+  vertical-align: middle;
+  font-size: 1rem;
+}
+.review-columns .poem-lines {
+  font-size: 1.1rem;
+}
+.review-columns .dialog-actions {
+  justify-content: center;
+}
+.review-columns .share-trigger {
+  flex: 0 1 12rem;
+}
+.review-almanac .paper-title {
+  margin-bottom: 14px;
+}
+.review-almanac .dialog-action {
+  margin-top: 18px;
+  width: 100%;
+}
+.almanac-date {
+  color: var(--wine);
+  border-color: var(--line);
+}
+.almanac-note {
+  color: var(--muted);
+}
+.day-activities button,
+.review-return {
+  color: var(--wine);
+}
+.calendar-panel .almanac-date {
+  color: #fff1bf;
+  border-color: #ffe59140;
+}
+.calendar-panel .day-activities button {
+  color: #ffe692;
+}
+.calendar-panel .almanac-note {
+  color: #fff1bfd9;
+}
+.lunar-info .day-activities {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.review-return {
+  margin-bottom: 8px;
+}
+.review-return svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 680px) {
+  .review-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .review-filters label:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .review-filters button {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .review-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-columns .paper-card {
+    padding: 16px;
+  }
+  .review-columns .poem-paper {
+    padding-inline: 12px;
+  }
+  .review-columns .poem-lines {
+    letter-spacing: 0.04em;
+  }
+  .review-filters .paper-field {
+    padding-inline: 7px;
+  }
+}

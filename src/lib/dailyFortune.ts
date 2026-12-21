@@ -14,6 +14,14 @@ export interface DailyState {
   temporary: boolean;
 }
 
+// A pinned calendar date stays fixed across Taipei midnight. Never draw for a lookup.
+export function reviewDay(state: Pick<DailyState, 'today' | 'entries'>, selected: string | null) {
+  const records = state.entries.filter((entry) => entry.date <= state.today);
+  const date = selected ?? records[0]?.date ?? state.today;
+  const entry = records.find((item) => item.date === date);
+  return { records, date, entry, valid: !!parseYmd(date) };
+}
+
 const readings = [
   ['留白', '把行程排鬆一些，留一段時間給自己。', '月白', '#fff9e3'],
   ['相聚', '約一位許久未見的朋友，聊聊彼此的近況。', '珊瑚紅', '#ff8178'],

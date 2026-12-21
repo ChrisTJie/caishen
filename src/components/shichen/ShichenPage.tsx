@@ -1,5 +1,6 @@
 import { PageBanner } from '../layout/PageBanner';
 import { Icon } from '../layout/Icon';
+import { DayActivities } from '../ritual/DailyAlmanac';
 import { useMemo, useState } from 'react';
 import { useTaipeiClock } from '../../hooks/useTaipeiClock';
 import { getAlmanacDay, type TianShenMark } from '../../lib/almanac';
@@ -41,10 +42,16 @@ function TianShenYiJi({ mark }: { mark: TianShenMark }) {
   );
 }
 
-export function ShichenPage() {
+export function ShichenPage({
+  reviewDate,
+  onReturn,
+}: {
+  reviewDate: string | null;
+  onReturn: () => void;
+}) {
   const now = useTaipeiClock();
   const todayYmd = getTaipeiDateTime(now).ymd;
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(reviewDate);
   const ymd = selected ?? todayYmd;
   const [cityId, setCityId] = useState(DEFAULT_CITY_ID);
 
@@ -60,6 +67,12 @@ export function ShichenPage() {
   return (
     <>
       <PageBanner title="時辰表">查閱農曆干支、十二時辰、真太陽時與值神宜忌。</PageBanner>
+      {reviewDate && (
+        <button className="review-return" onClick={onReturn} autoFocus>
+          <Icon name="arrow" size={17} />
+          返回籤詩回顧
+        </button>
+      )}
       <section className="paper-card time-filters">
         <div>
           <label htmlFor="query-date">查詢日期</label>
@@ -116,6 +129,7 @@ export function ShichenPage() {
                     {almanac.yearShengXiaoByLiChun}）。
                   </p>
                 )}
+                <DayActivities key={ymd} day={almanac} />
               </section>
             )}
             <section className="paper-card time-now" role="status">

@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POEMS } from '../constants';
+import { getAlmanacDay } from './almanac';
+import { buildShichenTable, DEFAULT_CITY_ID } from './shichen';
+import { formatShareText } from './share';
 import {
   drawDaily,
   loadDaily,
   parseEntries,
   readingFor,
+  reviewDay,
   untilTaipeiMidnight,
   FORTUNE_KEY,
 } from './dailyFortune';
@@ -33,6 +37,59 @@ describe('Taipei daily fortune', () => {
     expect(readingFor(first.today)).toEqual(readingFor('2026-12-31'));
     expect(readingFor(first.today).theme).not.toBe(readingFor('2027-01-01').theme);
     expect(storage.size).toBe(0);
+  });
+  it('allows calendar lookup without drawing or storing a poem', () => {
+    const state = loadDaily(before);
+    expect(reviewDay(state, null)).toMatchObject({
+      date: '2026-12-31',
+      valid: true,
+      records: [],
+      entry: undefined,
+    });
+    expect(reviewDay(state, '2024-02-29').valid).toBe(true);
+    for (const invalid of ['', '2026-02-29', '2026-13-01'])
+      expect(reviewDay(state, invalid).valid).toBe(false);
+    expect(storage.size).toBe(0);
+  });
+  it('keeps a pinned review through Taipei New Year without replacing the active draw', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(0.9);
+    const yesterday = drawDaily(loadDaily(before), before);
+    const selected = reviewDay(yesterday, null).date;
+    const next = loadDaily(midnight);
+    expect(reviewDay(next, next.today).entry).toBeUndefined();
+    const current = drawDaily(next, midnight);
+    const saved = storage.get(FORTUNE_KEY);
+    const review = reviewDay(current, selected);
+    expect(review.entry).toEqual(yesterday.entries[0]);
+    expect(review.entry!.poem).not.toEqual(current.entries[0].poem);
+    expect(formatShareText(review.entry!)).toContain('2026-12-31');
+    expect(reviewDay(current, null).entry).toEqual(current.entries[0]);
+    expect(drawDaily(current, midnight)).toEqual(current);
+    expect(storage.get(FORTUNE_KEY)).toBe(saved);
+    expect(random).toHaveBeenCalledTimes(2);
+  });
+  it.each(['2026-11-30', '2026-12-01', '2026-12-31', '2027-01-01'])(
+    'uses the selected day for both almanac and hours: %s',
+    (date) => {
+      const review = reviewDay(loadDaily(midnight), date);
+      expect(getAlmanacDay(review.date)?.ymd).toBe(date);
+      const table = buildShichenTable({ ymd: review.date, cityId: DEFAULT_CITY_ID, now: midnight });
+      expect(table?.rows).toHaveLength(12);
+      expect(table?.isToday).toBe(date === '2027-01-01');
+      expect(review.entry).toBeUndefined();
+    },
+  );
+  it('does not display future entries or invent a poem for a missing day', () => {
+    const state = {
+      today: '2026-12-31',
+      entries: [
+        { date: '2027-01-01', poem: POEMS[1] },
+        { date: '2026-11-30', poem: POEMS[0] },
+      ],
+    };
+    expect(reviewDay(state, null).date).toBe('2026-11-30');
+    expect(reviewDay(state, '2027-01-01').entry).toBeUndefined();
+    expect(reviewDay(state, '2026-12-01').entry).toBeUndefined();
   });
   it('stores a single draw immediately, even for a second tab with stale state', () => {
     const random = vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValue(0.9);

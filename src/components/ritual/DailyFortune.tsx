@@ -4,19 +4,18 @@ import { FortuneArt } from './FortuneArt';
 import { useFortune } from '../../context/FortuneContext';
 import { readingFor } from '../../lib/dailyFortune';
 import { ChunkBoundary } from '../ui/ChunkBoundary';
-import { ShareButton } from '../ui/ShareButton';
+import { FortuneReview } from './FortuneReview';
 
 const DailyAlmanac = lazy(() => import('./DailyAlmanac'));
 
 interface Props {
   onOpen: () => void;
-  onShichen: () => void;
+  onShichen: (date?: string) => void;
 }
 
 export function DailyFortune({ onOpen, onShichen }: Props) {
-  const { today, entries, poem, temporary } = useFortune();
+  const { today, poem, temporary } = useFortune();
   const reading = readingFor(today);
-  const past = entries.filter((entry) => entry.date < today);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const weekday = new Date(today + 'T12:00:00+08:00').toLocaleDateString('zh-TW', {
     weekday: 'long',
@@ -69,7 +68,7 @@ export function DailyFortune({ onOpen, onShichen }: Props) {
               <Icon name="calendar" size={18} />
               今日黃曆
             </h3>
-            <button onClick={onShichen}>
+            <button onClick={() => onShichen()}>
               查看時辰表 <Icon name="arrow" size={15} />
             </button>
           </div>
@@ -84,41 +83,17 @@ export function DailyFortune({ onOpen, onShichen }: Props) {
                 </p>
               }
             >
-              <DailyAlmanac today={today} />
+              <DailyAlmanac date={today} />
             </Suspense>
           </ChunkBoundary>
         </div>
       </div>
-      {(temporary || past.length > 0) && (
-        <div className="border-t border-amber-300/20 bg-black/15 px-5 py-2 text-xs leading-5 text-amber-100/90 sm:px-7">
-          {temporary && <p role="alert">本機無法儲存籤詩，目前僅在此分頁保留。</p>}
-          {past.length > 0 && (
-            <details className="mt-2 text-sm">
-              <summary className="cursor-pointer py-2 font-bold text-amber-200">
-                籤詩回顧（{past.length}）
-              </summary>
-              <p className="mb-2 text-xs">本機保留最近 30 個求籤日，含今天。</p>
-              <div className="max-h-64 overflow-y-auto">
-                {past.map(({ date, poem: p }) => (
-                  <details key={date} className="border-t border-amber-200/20">
-                    <summary className="cursor-pointer py-3">
-                      <time className="mr-3">{date}</time>
-                      {p.level} · {p.title}
-                    </summary>
-                    <div className="pb-4 text-center font-serif text-base leading-7">
-                      {p.poem.map((line) => (
-                        <p key={line}>{line}</p>
-                      ))}
-                      <p className="mt-2 text-amber-200">{p.blessing}</p>
-                      <ShareButton content={{ poem: p, date }} label="分享籤詩" />
-                    </div>
-                  </details>
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
+      {temporary && (
+        <p role="alert" className="px-5 py-2 text-sm">
+          本機無法儲存籤詩，目前僅在此分頁保留。
+        </p>
       )}
+      <FortuneReview onShichen={onShichen} />
     </section>
   );
 }

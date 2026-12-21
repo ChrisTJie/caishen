@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { version } from '../package.json';
 import { defaults, orderedGames, type SetCount } from './lib/preferences';
 import type { LotteryType } from './types';
@@ -26,6 +26,8 @@ const ShichenPage = lazy(() =>
 
 function AppShell() {
   const [currentPage, setCurrentPage] = useState<Page>('home');
+  const [reviewDate, setReviewDate] = useState<string | null>(null);
+  const returnToReview = useRef(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { preferences, saved, update } = usePreferences();
   const [counts, setCounts] = useState<Partial<Record<LotteryType, SetCount>>>({});
@@ -49,10 +51,20 @@ function AppShell() {
   const closeRitual = useCallback(() => setIsRitualOpen(false), []);
 
   useEffect(() => {
+    if (currentPage === 'home' && returnToReview.current) {
+      returnToReview.current = false;
+      const review = document.getElementById('fortune-review');
+      if (review) {
+        review.scrollIntoView({ block: 'start' });
+        review.focus({ preventScroll: true });
+        return;
+      }
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [currentPage]);
 
-  function navigate(page: Page) {
+  function navigate(page: Page, date?: string) {
+    if (page !== currentPage) setReviewDate(page === 'shichen' ? (date ?? null) : null);
     if (page === currentPage) window.scrollTo({ top: 0, behavior: 'instant' });
     else setCurrentPage(page);
   }
@@ -106,7 +118,7 @@ function AppShell() {
         <main hidden={currentPage !== 'home'}>
           <DailyFortune
             onOpen={() => setIsRitualOpen(true)}
-            onShichen={() => navigate('shichen')}
+            onShichen={(date) => navigate('shichen', date)}
           />
           <div className="section-line">
             <h2>幸運選號</h2>
@@ -174,7 +186,13 @@ function AppShell() {
                   </p>
                 }
               >
-                <ShichenPage />
+                <ShichenPage
+                  reviewDate={reviewDate}
+                  onReturn={() => {
+                    returnToReview.current = true;
+                    navigate('home');
+                  }}
+                />
               </Suspense>
             </ChunkBoundary>
           </main>
