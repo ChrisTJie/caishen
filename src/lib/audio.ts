@@ -3,11 +3,14 @@ const BGM_VOLUME = 0.18;
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
-class AudioService {
+export class AudioService {
   private ctx: AudioContext | null = null;
-  private muted = true;
+  private effectsEnabled = false;
+  private musicEnabled = false;
+  private musicSession = 0;
   private bgm: HTMLAudioElement | null = null;
-  private oscillators = new Set<OscillatorNode>();
+  private effects = new Set<OscillatorNode>();
+  private music = new Set<OscillatorNode>();
   private fallbackTimer: number | null = null;
   private fallbackIndex = 0;
   private usingFallback = false;
@@ -19,10 +22,13 @@ class AudioService {
     this.ctx = new Ctor();
   }
 
-  async ensureResumed(): Promise<void> {
-    this.init();
-    if (this.ctx?.state === 'suspended') {
-      await this.ctx.resume();
+  private async ensureResumed() {
+    try {
+      this.init();
+      if (this.ctx?.state === 'suspended') await this.ctx.resume();
+      return !!this.ctx;
+    } catch {
+      return false;
     }
   }
 
@@ -32,8 +38,9 @@ class AudioService {
     gainValue: number,
     duration: number,
     when = 0,
+    channel = this.effects,
   ) {
-    if (!this.ctx || this.muted) return;
+    if (!this.ctx || !(channel === this.effects ? this.effectsEnabled : this.musicEnabled)) return;
     const now = this.ctx.currentTime + when;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -43,40 +50,37 @@ class AudioService {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
-    this.oscillators.add(osc);
-    osc.onended = () => this.oscillators.delete(osc);
+    channel.add(osc);
+    osc.onended = () => channel.delete(osc);
     osc.start(now);
     osc.stop(now + duration);
   }
 
-  private stopAllOsc() {
-    this.oscillators.forEach((osc) => {
+  private stopOscillators(channel: Set<OscillatorNode>) {
+    channel.forEach((osc) => {
       try {
         osc.stop();
       } catch {
         /* already stopped */
       }
     });
-    this.oscillators.clear();
+    channel.clear();
   }
 
   async playGong() {
-    if (this.muted) return;
-    await this.ensureResumed();
+    if (!this.effectsEnabled || !(await this.ensureResumed())) return;
     [110, 165, 220, 330].forEach((freq, i) => {
       this.connectOsc(i === 0 ? 'sine' : 'triangle', freq, 0.3 / (i + 1), 2.5);
     });
   }
 
   async playClick() {
-    if (this.muted) return;
-    await this.ensureResumed();
+    if (!this.effectsEnabled || !(await this.ensureResumed())) return;
     this.connectOsc('square', 1200, 0.03, 0.05);
   }
 
   async playWin() {
-    if (this.muted) return;
-    await this.ensureResumed();
+    if (!this.effectsEnabled || !(await this.ensureResumed())) return;
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((freq, i) => {
       this.connectOsc('triangle', freq, 0.2, 1.5, i * 0.1);
@@ -90,7 +94,7 @@ class AudioService {
     audio.preload = 'none';
     audio.volume = BGM_VOLUME;
     audio.addEventListener('error', () => {
-      if (!this.muted) this.startFallbackBGM();
+      if (this.musicEnabled) void this.startFallbackBGM(this.musicSession);
     });
     this.bgm = audio;
     return audio;
@@ -102,10 +106,12 @@ class AudioService {
       this.fallbackTimer = null;
     }
     this.usingFallback = false;
+    this.stopOscillators(this.music);
   }
 
-  private startFallbackBGM() {
-    this.stopFallback();
+  private async startFallbackBGM(session: number) {
+    if (!(await this.ensureResumed()) || session !== this.musicSession || this.usingFallback)
+      return;
     this.usingFallback = true;
     const phrase = [
       { freq: 196.0, duration: 900 },
@@ -120,12 +126,12 @@ class AudioService {
     this.fallbackIndex = 0;
 
     const tick = () => {
-      if (this.muted || !this.usingFallback) return;
+      if (!this.musicEnabled || !this.usingFallback) return;
       const note = phrase[this.fallbackIndex % phrase.length];
       this.fallbackIndex += 1;
       if (note.freq > 0) {
-        this.connectOsc('triangle', note.freq, 0.045, note.duration / 1000 + 0.4);
-        this.connectOsc('sine', note.freq / 2, 0.02, note.duration / 1000 + 0.6);
+        this.connectOsc('triangle', note.freq, 0.045, note.duration / 1000 + 0.4, 0, this.music);
+        this.connectOsc('sine', note.freq / 2, 0.02, note.duration / 1000 + 0.6, 0, this.music);
       }
       this.fallbackTimer = window.setTimeout(tick, note.duration);
     };
@@ -133,35 +139,29 @@ class AudioService {
   }
 
   async startBGM() {
-    this.muted = false;
-    this.stopFallback();
-    const audio = this.ensureBgmElement();
-
+    if (this.musicEnabled) return;
+    this.musicEnabled = true;
+    const session = ++this.musicSession;
     try {
-      await audio.play();
+      await this.ensureBgmElement().play();
     } catch {
-      await this.ensureResumed();
-      this.startFallbackBGM();
+      if (session === this.musicSession) await this.startFallbackBGM(session);
     }
   }
 
   stopBGM() {
+    this.musicEnabled = false;
+    this.musicSession++;
     this.stopFallback();
     if (this.bgm) {
       this.bgm.pause();
     }
   }
 
-  setMuted(muted: boolean) {
-    this.muted = muted;
-    if (muted) {
-      this.stopBGM();
-      this.stopAllOsc();
-    }
-  }
-
-  isMuted() {
-    return this.muted;
+  setEffectsEnabled(enabled: boolean) {
+    this.effectsEnabled = enabled;
+    if (enabled) void this.ensureResumed();
+    else this.stopOscillators(this.effects);
   }
 }
 

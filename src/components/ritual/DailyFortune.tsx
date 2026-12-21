@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useFortune } from '../../context/FortuneContext';
 import { readingFor } from '../../lib/dailyFortune';
 import { ChunkBoundary } from '../ui/ChunkBoundary';
+import { ShareButton } from '../ui/ShareButton';
 
 const DailyAlmanac = lazy(() => import('./DailyAlmanac'));
 
@@ -161,6 +162,7 @@ export function DailyFortune({ onOpen, onShichen }: Props) {
                       <p key={line}>{line}</p>
                     ))}
                     <p className="mt-2 text-amber-200">{p.blessing}</p>
+                    <ShareButton content={{ poem: p, date }} label="分享籤詩" />
                   </div>
                 </details>
               ))}

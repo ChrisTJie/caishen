@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { isRitualComplete, tickRitualProgress } from '../../lib/ritual';
 import { useFortune } from '../../context/FortuneContext';
+import { ShareButton } from '../ui/ShareButton';
 import { audioService } from '../../lib/audio';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
@@ -177,7 +178,10 @@ export function FortuneRitual({ onClose }: FortuneRitualProps) {
                   <p key={line}>{line}</p>
                 ))}
               </div>
-              <p className="mb-8 text-sm leading-relaxed font-bold text-yellow-500 sm:text-base">{showPoem.blessing}</p>
+              <p className="mb-4 text-sm leading-relaxed font-bold text-yellow-500 sm:text-base">{showPoem.blessing}</p>
+              <div className="mb-4">
+                <ShareButton content={{ poem: showPoem, date: today }} label="分享籤詩" />
+              </div>
               <button
                 type="button"
                 onClick={dismiss}

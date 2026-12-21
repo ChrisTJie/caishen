@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Ball } from './Ball';
 import { GameRules } from './GameRules';
 import { generateDraw, validateCustomRange, writeNumberSet } from '../../lib/lottery';
-import { formatShareText } from '../../lib/share';
 import { createPreset, loadPresets, savePresets } from '../../lib/presets';
 import { PRESET_LIMIT } from '../../constants';
 import { useFortune } from '../../context/FortuneContext';
@@ -45,14 +44,6 @@ export function CustomLottery({ onSave }: CustomLotteryProps) {
     setPresets((prev) => [next, ...prev].slice(0, PRESET_LIMIT));
     setPresetName('');
   };
-
-  const shareText = result
-    ? formatShareText({
-        gameName: '自定義選號',
-        sets: [result],
-        fortune: poem ? { title: poem.title, level: poem.level } : null,
-      })
-    : '';
 
   return (
     <div className="animate-fade-in mx-auto max-w-4xl">
@@ -190,9 +181,9 @@ export function CustomLottery({ onSave }: CustomLotteryProps) {
             <div className="mt-6 text-center font-serif text-xl font-black tracking-wide text-yellow-300 sm:mt-8 sm:text-2xl sm:tracking-widest">
               {poem ? `${poem.level} • ${poem.title}` : '財星高照'}
             </div>
-            {result && !loading && shareText ? (
+            {result && !loading ? (
               <div className="mt-8 flex justify-center">
-                <ShareButton text={shareText} label="分享今日好運" />
+                <ShareButton content={{ gameName: '自定義選號', sets: [result], fortune: poem }} label="分享今日好運" />
               </div>
             ) : null}
           </div>

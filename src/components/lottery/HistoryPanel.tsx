@@ -4,6 +4,7 @@ import { LOTTERY_GAMES, setCategoryLabel, HISTORY_LIMIT } from '../../constants'
 import { historyDate, serializeHistory } from '../../lib/history';
 import { checkInput } from '../../lib/checkDraw';
 import { HistoryTicket } from './HistoryTicket';
+import { ShareButton } from '../ui/ShareButton';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
@@ -244,7 +245,7 @@ export function HistoryPanel({
                     label={item.sets.length > 1 ? setCategoryLabel(i) : undefined}
                   />
                 ))}
-                <div className="flex justify-between border-t border-yellow-500/15">
+                <div className="flex flex-wrap justify-between border-t border-yellow-500/15">
                   <button
                     className={action}
                     aria-pressed={!!item.favorite}
@@ -252,6 +253,13 @@ export function HistoryPanel({
                   >
                     {item.favorite ? '★ 已收藏' : '☆ 收藏'}
                   </button>
+                  <ShareButton compact label="分享" content={{
+                    gameName: item.gameName,
+                    sets: item.sets,
+                    fortune: item.fortuneTitle && item.fortuneLevel
+                      ? { title: item.fortuneTitle, level: item.fortuneLevel }
+                      : null,
+                  }} />
                   <button
                     className={action}
                     onClick={async () => {

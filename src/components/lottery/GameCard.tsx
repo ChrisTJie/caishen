@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { LotteryConfig, NumberSet } from '../../types';
+import type { SetCount } from '../../lib/preferences';
 import { Ball } from './Ball';
 import { GameRules } from './GameRules';
 import { generateDraw, generateDrawSets, writeNumberSet } from '../../lib/lottery';
-import { formatShareText } from '../../lib/share';
 import { DEFAULT_SET_COUNTS, setCategoryLabel } from '../../constants';
 import { useFortune } from '../../context/FortuneContext';
 import { useCoarsePointer, usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
@@ -13,6 +13,9 @@ import { SetSwitcher } from './SetSwitcher';
 
 interface GameCardProps {
   config: LotteryConfig;
+  favorite: boolean;
+  setCount: SetCount;
+  onCountChange: (count: SetCount) => void;
   onSave?: (sets: NumberSet[]) => void;
 }
 
@@ -25,13 +28,12 @@ interface Particle {
   color?: string;
 }
 
-export function GameCard({ config, onSave }: GameCardProps) {
+export function GameCard({ config, favorite, setCount, onCountChange, onSave }: GameCardProps) {
   const { poem } = useFortune();
   const reducedMotion = usePrefersReducedMotion();
   const coarsePointer = useCoarsePointer();
   const enableTilt = !reducedMotion && !coarsePointer;
   const { loading, result, display, start } = useRollingDraw();
-  const [setCount, setSetCount] = useState(1);
   const [allSets, setAllSets] = useState<NumberSet[] | null>(null);
   const [activeSetIndex, setActiveSetIndex] = useState(0);
   const [flash, setFlash] = useState(false);
@@ -154,14 +156,6 @@ export function GameCard({ config, onSave }: GameCardProps) {
   const showSetSwitcher = !loading && visibleSets.length > 1;
   const safeSetIndex = Math.min(activeSetIndex, Math.max(0, visibleSets.length - 1));
   const activeSet = visibleSets[safeSetIndex] ?? display;
-  const shareText =
-    allSets && result
-      ? formatShareText({
-          gameName: config.name,
-          sets: allSets,
-          fortune: poem ? { title: poem.title, level: poem.level } : null,
-        })
-      : '';
 
   return (
     <div
@@ -221,6 +215,7 @@ export function GameCard({ config, onSave }: GameCardProps) {
             >
               {config.name}
             </h2>
+            {favorite && <span className="ml-2 text-sm text-amber-300" title="常用彩種">★<span className="sr-only">常用彩種</span></span>}
           </div>
 
           <div className="z-10 mb-4 flex w-full flex-col gap-3" style={{ transform: 'translateZ(20px)' }}>
@@ -231,7 +226,8 @@ export function GameCard({ config, onSave }: GameCardProps) {
                   <button
                     key={count}
                     type="button"
-                    onClick={() => setSetCount(count)}
+                    aria-pressed={setCount === count}
+                    onClick={() => onCountChange(count)}
                     className={`min-h-11 min-w-14 rounded-full border px-3 py-2 text-xs font-bold ${
                       setCount === count
                         ? 'border-yellow-400 bg-yellow-500/30 text-yellow-100'
@@ -358,9 +354,9 @@ export function GameCard({ config, onSave }: GameCardProps) {
             </button>
           </div>
 
-          {result && !loading && shareText ? (
+          {result && !loading && allSets ? (
             <div className="animate-fade-in z-10 mt-4 flex w-full justify-center" style={{ transform: 'translateZ(20px)' }}>
-              <ShareButton text={shareText} />
+              <ShareButton content={{ gameName: config.name, sets: allSets, fortune: poem }} />
             </div>
           ) : null}
         </div>

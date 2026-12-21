@@ -1,6 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { version } from '../package.json';
-import { LOTTERY_GAMES } from './constants';
+import { defaults, orderedGames, type SetCount } from './lib/preferences';
+import type { LotteryType } from './types';
+import { usePreferences } from './hooks/usePreferences';
+import { PreferencesDialog } from './components/ui/PreferencesDialog';
 import { GameCard } from './components/lottery/GameCard';
 import { HistoryPanel } from './components/lottery/HistoryPanel';
 import { CustomLottery } from './components/lottery/CustomLottery';
@@ -14,7 +17,6 @@ import { WealthWaves } from './components/layout/WealthWaves';
 import { ChunkBoundary } from './components/ui/ChunkBoundary';
 import { FortuneProvider, useFortune } from './context/FortuneContext';
 import { useHistory } from './hooks/useHistory';
-import { audioService } from './lib/audio';
 
 const ShichenPage = lazy(() =>
   import('./components/shichen/ShichenPage').then((module) => ({
@@ -24,22 +26,13 @@ const ShichenPage = lazy(() =>
 
 function AppShell() {
   const [currentPage, setCurrentPage] = useState<'home' | 'custom' | 'shichen'>('home');
-  const [isBGMOn, setIsBGMOn] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { preferences, saved, update } = usePreferences();
+  const [counts, setCounts] = useState<Partial<Record<LotteryType, SetCount>>>({});
   const [isRitualOpen, setIsRitualOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const { addToHistory, ...historyProps } = useHistory();
   const { poem, today } = useFortune();
-
-  const toggleBGM = async () => {
-    if (isBGMOn) {
-      audioService.setMuted(true);
-      setIsBGMOn(false);
-      return;
-    }
-    audioService.setMuted(false);
-    await audioService.startBGM();
-    setIsBGMOn(true);
-  };
 
   const closeHistory = useCallback(() => setIsHistoryOpen(false), []);
   const closeRitual = useCallback(() => setIsRitualOpen(false), []);
@@ -66,6 +59,18 @@ function AppShell() {
       <GoldDustCursor />
       <WarningFooter />
 
+      {settingsOpen && (
+        <PreferencesDialog
+          value={preferences}
+          saved={saved}
+          onChange={(next) => {
+            if (next.count !== preferences.count || next === defaults) setCounts({});
+            update(next);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
       {isHistoryOpen ? (
         <HistoryPanel {...historyProps} onClose={closeHistory} />
       ) : null}
@@ -77,17 +82,16 @@ function AppShell() {
       <nav className="fixed top-0 right-0 left-0 z-[100] flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto bg-red-950/92 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:top-6 md:right-6 md:left-auto md:w-auto md:overflow-visible md:bg-transparent md:p-0 md:pt-0 md:gap-4">
         <button
           type="button"
-          onClick={() => void toggleBGM()}
-          aria-label={isBGMOn ? '關閉所有音效' : '開啟所有音效'}
-          aria-pressed={isBGMOn}
-          title={isBGMOn ? '關閉所有音效' : '開啟所有音效'}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border shadow-lg transition-colors ${
-            isBGMOn
-              ? 'border-yellow-400 bg-yellow-600 text-yellow-50'
-              : 'border-yellow-500/50 bg-red-950/90 text-yellow-100'
-          }`}
+          onClick={() => setSettingsOpen(true)}
+          aria-label="偏好設定"
+          aria-haspopup="dialog"
+          title="偏好設定"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-yellow-500/50 bg-red-950/90 text-yellow-100 shadow-lg hover:bg-yellow-900"
         >
-          <span aria-hidden="true">{isBGMOn ? '🔊' : '🔇'}</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9" />
+            <circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="10" cy="18" r="2" />
+          </svg>
         </button>
         {currentPage !== 'home' ? (
           <button
@@ -182,10 +186,13 @@ function AppShell() {
               onShichen={() => setCurrentPage('shichen')}
             />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-3">
-              {Object.values(LOTTERY_GAMES).map((game) => (
+              {orderedGames(preferences.favorites).map((game) => (
                 <GameCard
                   key={game.id}
                   config={game}
+                  favorite={preferences.favorites.includes(game.id)}
+                  setCount={counts[game.id] ?? preferences.count}
+                  onCountChange={(count) => setCounts((prev) => ({ ...prev, [game.id]: count }))}
                   onSave={(sets) => addToHistory(game.name, sets, poem)}
                 />
               ))}
