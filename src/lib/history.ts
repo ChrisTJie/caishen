@@ -98,7 +98,6 @@ export function serializeHistory(items: HistoryItem[]): string {
 }
 
 export function loadHistory(): HistoryItem[] {
-  if (typeof localStorage === 'undefined') return [];
   try {
     return parseHistory(localStorage.getItem(HISTORY_KEY));
   } catch {

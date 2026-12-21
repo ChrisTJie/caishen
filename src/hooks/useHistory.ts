@@ -52,6 +52,11 @@ export function useHistory() {
 
   return {
     history,
+    restoreHistory: (items: HistoryItem[]) => {
+      current.current = items;
+      setHistory(items);
+      setWarning('');
+    },
     warning,
     addToHistory,
     onImport,

@@ -11,6 +11,7 @@ import type { FortunePoem } from '../types';
 interface FortuneContextValue extends DailyState {
   poem: FortunePoem | null;
   draw: () => void;
+  restoreFortunes: (entries: DailyState['entries']) => void;
 }
 
 const FortuneContext = createContext<FortuneContextValue | null>(null);
@@ -41,8 +42,12 @@ export function FortuneProvider({ children }: { children: ReactNode }) {
   }, []);
   const poem = state.entries.find((entry) => entry.date === state.today)?.poem ?? null;
   const draw = () => setState(drawDaily(state, new Date()));
+  const restoreFortunes = (entries: DailyState['entries']) =>
+    setState((previous) => ({ ...previous, entries, temporary: false }));
   return (
-    <FortuneContext.Provider value={{ ...state, poem, draw }}>{children}</FortuneContext.Provider>
+    <FortuneContext.Provider value={{ ...state, poem, draw, restoreFortunes }}>
+      {children}
+    </FortuneContext.Provider>
   );
 }
 

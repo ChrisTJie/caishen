@@ -3,7 +3,7 @@ import { getTaipeiDateTime, parseYmd } from './shichen';
 import type { FortunePoem } from '../types';
 
 export const FORTUNE_KEY = 'caishen_daily_fortunes_v1';
-const LIMIT = 30;
+export const FORTUNE_LIMIT = 30;
 export interface Entry {
   date: string;
   poem: FortunePoem;
@@ -51,7 +51,7 @@ export function parseEntries(raw: string | null): Entry[] {
     seen.add(item.date);
     entries.push({ date: item.date, poem });
   }
-  return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, LIMIT);
+  return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, FORTUNE_LIMIT);
 }
 
 export function loadDaily(now: Date, fallback?: DailyState): DailyState {
@@ -72,7 +72,7 @@ export function drawDaily(previous: DailyState, now: Date): DailyState {
   const state = loadDaily(now, previous);
   if (state.entries.some((entry) => entry.date === state.today)) return state;
   const poem = POEMS[Math.floor(Math.random() * POEMS.length)];
-  const entries = [{ date: state.today, poem }, ...state.entries].slice(0, LIMIT);
+  const entries = [{ date: state.today, poem }, ...state.entries].slice(0, FORTUNE_LIMIT);
   try {
     if (!state.temporary)
       window.localStorage.setItem(

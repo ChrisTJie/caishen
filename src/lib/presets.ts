@@ -32,7 +32,6 @@ export function serializePresets(items: CustomPreset[]): string {
 }
 
 export function loadPresets(): CustomPreset[] {
-  if (typeof localStorage === 'undefined') return [];
   try {
     return parsePresets(localStorage.getItem(PRESET_KEY));
   } catch {

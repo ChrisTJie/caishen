@@ -33,7 +33,7 @@ export function usePreferences() {
     [],
   );
 
-  function update(next: Preferences) {
+  function update(next: Preferences, restored = false) {
     if (next.music !== music) {
       if (next.music) void audioService.startBGM();
       else audioService.stopBGM();
@@ -43,7 +43,7 @@ export function usePreferences() {
       if (next.effects) void audioService.playClick();
     }
     setPreferences(next);
-    setSaved(savePreferences(next));
+    setSaved(restored || savePreferences(next));
   }
   return { preferences, saved, update };
 }

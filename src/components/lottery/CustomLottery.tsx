@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../layout/Icon';
 import { PageBanner } from '../layout/PageBanner';
 import { generateDraw, validateCustomRange, writeNumberSet } from '../../lib/lottery';
-import { createPreset, loadPresets, savePresets } from '../../lib/presets';
+import { createPreset } from '../../lib/presets';
 import { PRESET_LIMIT } from '../../constants';
 import { useFortune } from '../../context/FortuneContext';
 import { useRollingDraw } from '../../hooks/useRollingDraw';
@@ -11,6 +11,9 @@ import type { CustomPreset, NumberSet, NumberRange } from '../../types';
 
 interface CustomLotteryProps {
   onSave: (name: string, sets: NumberSet[]) => void;
+  presets: CustomPreset[];
+  updatePresets: (items: CustomPreset[]) => void;
+  storageError: boolean;
 }
 
 const fields = [
@@ -19,13 +22,16 @@ const fields = [
   ['count', '選號個數'],
 ] as const;
 
-export function CustomLottery({ onSave }: CustomLotteryProps) {
+export function CustomLottery({
+  onSave,
+  presets,
+  updatePresets,
+  storageError,
+}: CustomLotteryProps) {
   const { poem } = useFortune();
   const [inputs, setInputs] = useState({ min: '1', max: '49', count: '6' });
   const [drawnRange, setDrawnRange] = useState<NumberRange | null>(null);
   const [presetName, setPresetName] = useState('');
-  const [presets, setPresets] = useState(loadPresets);
-  const [storageError, setStorageError] = useState(false);
   const { loading, result, display, start } = useRollingDraw();
   const digitRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const min = Number(inputs.min),
@@ -45,16 +51,6 @@ export function CustomLottery({ onSave }: CustomLotteryProps) {
       onFrame: (next) => writeNumberSet(next, digitRefs.current),
     });
     onSave('自定義選號', [final]);
-  }
-
-  function updatePresets(next: CustomPreset[]) {
-    setPresets(next);
-    try {
-      savePresets(next);
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
   }
 
   function handleSavePreset() {

@@ -15,6 +15,8 @@ import { WarningFooter } from './components/layout/WarningFooter';
 import { ChunkBoundary } from './components/ui/ChunkBoundary';
 import { FortuneProvider, useFortune } from './context/FortuneContext';
 import { useHistory } from './hooks/useHistory';
+import { loadPresets, savePresets } from './lib/presets';
+import type { CustomPreset } from './types';
 
 const ShichenPage = lazy(() =>
   import('./components/shichen/ShichenPage').then((module) => ({
@@ -29,8 +31,19 @@ function AppShell() {
   const [counts, setCounts] = useState<Partial<Record<LotteryType, SetCount>>>({});
   const [isRitualOpen, setIsRitualOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const { addToHistory, ...historyProps } = useHistory();
-  const { poem, today } = useFortune();
+  const { addToHistory, restoreHistory, ...historyProps } = useHistory();
+  const { poem, today, entries, restoreFortunes } = useFortune();
+  const [presets, setPresets] = useState(loadPresets);
+  const [presetError, setPresetError] = useState(false);
+  function updatePresets(next: CustomPreset[]) {
+    setPresets(next);
+    try {
+      savePresets(next);
+      setPresetError(false);
+    } catch {
+      setPresetError(true);
+    }
+  }
 
   const closeHistory = useCallback(() => setIsHistoryOpen(false), []);
   const closeRitual = useCallback(() => setIsRitualOpen(false), []);
@@ -58,7 +71,25 @@ function AppShell() {
         />
       )}
 
-      {isHistoryOpen ? <HistoryPanel {...historyProps} onClose={closeHistory} /> : null}
+      {isHistoryOpen && (
+        <HistoryPanel
+          {...historyProps}
+          onClose={closeHistory}
+          backupData={{ history: historyProps.history, fortunes: entries, presets, preferences }}
+          onRestored={(next) => {
+            if (next.history !== historyProps.history) restoreHistory(next.history);
+            if (next.fortunes !== entries) restoreFortunes(next.fortunes);
+            if (next.presets !== presets) {
+              setPresets(next.presets);
+              setPresetError(false);
+            }
+            if (next.preferences !== preferences) {
+              setCounts({});
+              update(next.preferences, true);
+            }
+          }}
+        />
+      )}
 
       {isRitualOpen ? <FortuneRitual key={today} onClose={closeRitual} /> : null}
 
@@ -125,7 +156,12 @@ function AppShell() {
         </main>
         {currentPage === 'custom' && (
           <main>
-            <CustomLottery onSave={(name, sets) => addToHistory(name, sets, poem)} />
+            <CustomLottery
+              presets={presets}
+              storageError={presetError}
+              updatePresets={updatePresets}
+              onSave={(name, sets) => addToHistory(name, sets, poem)}
+            />
           </main>
         )}
         {currentPage === 'shichen' && (

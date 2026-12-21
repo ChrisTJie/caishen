@@ -9,7 +9,7 @@ export interface Preferences {
   effects: boolean;
 }
 
-const KEY = 'caishen_preferences_v1';
+export const PREFERENCES_KEY = 'caishen_preferences_v1';
 export const defaults: Preferences = { favorites: [], count: 1, music: false, effects: false };
 const games = Object.values(LOTTERY_GAMES);
 
@@ -35,7 +35,7 @@ export function parsePreferences(raw: string | null): Preferences {
 
 export function loadPreferences() {
   try {
-    return parsePreferences(window.localStorage.getItem(KEY));
+    return parsePreferences(window.localStorage.getItem(PREFERENCES_KEY));
   } catch {
     return defaults;
   }
@@ -43,7 +43,7 @@ export function loadPreferences() {
 
 export function savePreferences(value: Preferences) {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(value));
+    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(value));
     return true;
   } catch {
     return false;

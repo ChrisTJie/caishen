@@ -6,6 +6,8 @@ import { historyDate, serializeHistory, supportsDraw } from '../../lib/history';
 import { historyCheck } from '../../lib/historyCheck';
 import { PeriodEditor } from './PeriodEditor';
 import { BatchPeriodEditor } from './BatchPeriodEditor';
+import { FullBackupPanel } from './FullBackupPanel';
+import type { BackupData } from '../../lib/fullBackup';
 import type { HistoryItem } from '../../types';
 import { HistoryTicket } from './HistoryTicket';
 import { ShareButton } from '../ui/ShareButton';
@@ -13,7 +15,11 @@ import { useDismiss } from '../../hooks/useDismiss';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 
-type Props = Omit<ReturnType<typeof useHistory>, 'addToHistory'> & { onClose: () => void };
+type Props = Omit<ReturnType<typeof useHistory>, 'addToHistory' | 'restoreHistory'> & {
+  onClose: () => void;
+  backupData: BackupData;
+  onRestored: (next: BackupData) => void;
+};
 const games = Object.values(LOTTERY_GAMES);
 const field = 'paper-field';
 const action = 'record-action';
@@ -26,6 +32,8 @@ const time = new Intl.DateTimeFormat('zh-TW', {
 });
 
 export function HistoryPanel({
+  backupData,
+  onRestored,
   history,
   warning,
   onImport,
@@ -37,6 +45,12 @@ export function HistoryPanel({
   onClose,
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const backupButton = useRef<HTMLButtonElement>(null);
+  function exitBackup() {
+    setBackupOpen(false);
+    requestAnimationFrame(() => backupButton.current?.focus());
+  }
   const file = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
@@ -125,7 +139,21 @@ export function HistoryPanel({
             ✕
           </button>
         </header>
-        {batchRecords ? (
+        {backupOpen ? (
+          <FullBackupPanel
+            data={backupData}
+            onBack={exitBackup}
+            onRestore={(next) => {
+              onRestored(next);
+              selectScope('');
+              setName('');
+              setDate('');
+              setFavorites(false);
+              setNotice('完整備份已還原。');
+              exitBackup();
+            }}
+          />
+        ) : batchRecords ? (
           <BatchPeriodEditor
             records={batchRecords}
             onCancel={exitBatch}
@@ -434,9 +462,16 @@ export function HistoryPanel({
             <footer className="history-tools">
               {warning && <p role="alert">{warning}</p>}
               <p role="status">{notice}</p>
+              <button
+                ref={backupButton}
+                className="paper-button w-full"
+                onClick={() => setBackupOpen(true)}
+              >
+                完整備份與還原
+              </button>
               <div className="flex justify-between">
                 <button className={action} disabled={!history.length} onClick={exportBackup}>
-                  匯出全部
+                  匯出選號
                 </button>
                 <input
                   ref={file}
