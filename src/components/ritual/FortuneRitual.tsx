@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isRitualComplete, tickRitualProgress } from '../../lib/ritual';
 import { useFortune } from '../../context/FortuneContext';
 import { ShareButton } from '../ui/ShareButton';
 import { audioService } from '../../lib/audio';
-import { useDismiss } from '../../hooks/useDismiss';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { PaperDialog } from '../ui/PaperDialog';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
 interface FortuneRitualProps {
@@ -19,9 +17,9 @@ export function FortuneRitual({ onClose }: FortuneRitualProps) {
   const timerRef = useRef<number | null>(null);
   const progressRef = useRef(0);
   const finishedRef = useRef(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
+  const tubeRef = useRef<HTMLButtonElement>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const { closing, requestClose } = useDismiss(onClose);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current != null) {
@@ -30,17 +28,9 @@ export function FortuneRitual({ onClose }: FortuneRitualProps) {
     }
   }, []);
 
-  const dismiss = useCallback(() => {
-    clearTimer();
-    setIsShaking(false);
-    requestClose();
-  }, [clearTimer, requestClose]);
-
-  useLockBodyScroll(true);
-  useFocusTrap(true, containerRef, dismiss);
-
   useEffect(() => {
-    if (showPoem) containerRef.current?.querySelector('button')?.focus({ preventScroll: true });
+    if (showPoem) resultRef.current?.focus();
+    else tubeRef.current?.focus({ preventScroll: true });
     return clearTimer;
   }, [clearTimer, showPoem]);
 
@@ -59,13 +49,16 @@ export function FortuneRitual({ onClose }: FortuneRitualProps) {
     progressRef.current = 0;
     setProgress(0);
     clearTimer();
-    timerRef.current = window.setInterval(() => {
-      progressRef.current = tickRitualProgress(progressRef.current);
-      setProgress(progressRef.current);
-      if (isRitualComplete(progressRef.current)) {
-        handleFinish();
-      }
-    }, reducedMotion ? 12 : 40);
+    timerRef.current = window.setInterval(
+      () => {
+        progressRef.current = tickRitualProgress(progressRef.current);
+        setProgress(progressRef.current);
+        if (isRitualComplete(progressRef.current)) {
+          handleFinish();
+        }
+      },
+      reducedMotion ? 12 : 40,
+    );
   }, [clearTimer, handleFinish, reducedMotion, showPoem]);
 
   const handleEnd = useCallback(() => {
@@ -77,125 +70,111 @@ export function FortuneRitual({ onClose }: FortuneRitualProps) {
     }
   }, [clearTimer]);
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.repeat) return;
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      handleStart();
-    }
-  };
-
-  const onKeyUp = (event: KeyboardEvent) => {
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      handleEnd();
-    }
-  };
-
   return (
-    <div
-      className={`fixed inset-0 z-[200] flex items-end justify-center overflow-y-auto bg-black/80 px-4 py-6 sm:items-center sm:p-6 ${closing ? 'animate-overlay-out' : 'animate-overlay-in'}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="ritual-title"
-    >
-      <div
-        ref={containerRef}
-        tabIndex={-1}
-        className={`relative my-auto w-full max-w-lg py-4 text-center text-yellow-100 outline-none sm:p-8 ${closing ? 'animate-pop-out' : 'animate-pop-in'}`}
-      >
-        {!showPoem ? (
-          <div className="flex flex-col items-center">
-            <h2
-              id="ritual-title"
-              className="mb-6 bg-gradient-to-b from-yellow-200 to-yellow-600 bg-clip-text text-2xl font-black tracking-wide text-transparent sm:mb-8 sm:text-3xl sm:tracking-widest"
-            >
-              每日一籤
-            </h2>
-
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label="按住籤筒求籤"
-              className={`relative mb-12 touch-none transition-transform duration-75 ${
-                isShaking ? 'animate-shake' : ''
-              }`}
-              onMouseDown={handleStart}
-              onMouseUp={handleEnd}
-              onMouseLeave={handleEnd}
-              onTouchStart={(event) => {
-                event.preventDefault();
-                handleStart();
-              }}
-              onTouchEnd={handleEnd}
-              onTouchCancel={handleEnd}
-              onBlur={handleEnd}
-              onKeyDown={onKeyDown}
-              onKeyUp={onKeyUp}
-            >
-              <div className="flex h-48 w-32 flex-col items-center rounded-b-3xl border-x-4 border-t-8 border-yellow-600 bg-gradient-to-b from-yellow-800 to-yellow-950 pt-8 shadow-2xl">
-                <div className="mb-1 h-32 w-4 rounded-full bg-yellow-500/30"></div>
-                <div className="-mt-24 h-32 w-4 rounded-full bg-yellow-500/40"></div>
-                <div className="-mt-24 h-32 w-4 rounded-full bg-yellow-500/20"></div>
-              </div>
-              <div className="mt-4 animate-pulse px-2 text-sm leading-relaxed font-bold text-yellow-100/80">
-                {isShaking ? '感應中...' : '長按籤筒開始'}
-              </div>
+    <PaperDialog title="每日一籤" icon="fortune" closeLabel="關閉求籤" onClose={onClose}>
+      {!showPoem ? (
+        <div className="ritual-start">
+          <p className="ritual-date">{today}</p>
+          <button
+            ref={tubeRef}
+            className="ritual-tube"
+            aria-label="長按籤筒求籤，鍵盤可按 Enter 或空白鍵直接求籤"
+            onPointerDown={(event) => {
+              if (event.isPrimary && event.button === 0) handleStart();
+            }}
+            onPointerUp={handleEnd}
+            onPointerCancel={handleEnd}
+            onPointerLeave={handleEnd}
+            onContextMenu={(event) => event.preventDefault()}
+            onBlur={handleEnd}
+            onClick={(event) => {
+              if (event.detail === 0) handleFinish();
+            }}
+          >
+            <FortuneCup shaking={isShaking && !reducedMotion} />
+            <span>{isShaking ? '求籤中，請繼續按住…' : '長按籤筒求籤'}</span>
+          </button>
+          <progress className="ritual-progress" aria-label="求籤進度" value={progress} max={100} />
+          <p className="paper-hint">每日一籤，今天可隨時重看。</p>
+          <button className="dialog-action is-primary" onClick={handleFinish}>
+            直接求籤
+          </button>
+        </div>
+      ) : (
+        <div className="ritual-result">
+          <div className="poem-paper">
+            <p className="ritual-date">{today}</p>
+            <h3 ref={resultRef} tabIndex={-1}>
+              <span className="poem-seal">{showPoem.level}</span>
+              {showPoem.title}
+            </h3>
+            <div className="poem-lines">
+              {showPoem.poem.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
             </div>
-
-            <div
-              className="h-2 w-full max-w-64 overflow-hidden rounded-full border border-yellow-500/20 bg-red-900/50"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress}
-              aria-label="求籤進度"
-            >
-              <div
-                className="h-full bg-gradient-to-r from-yellow-500 to-yellow-200 transition-all duration-100"
-                style={{ width: `${progress}%` }}
-              ></div>
-            </div>
-
-            <button
-              type="button"
-              onClick={dismiss}
-              className="mt-8 min-h-11 text-sm text-yellow-200/80 transition-colors hover:text-yellow-400 sm:mt-12"
-            >
-              暫不求籤，直接退出
+            <p className="poem-blessing">{showPoem.blessing}</p>
+          </div>
+          <p role="status" className={temporary ? 'field-error' : 'paper-hint'}>
+            {temporary ? '本機無法儲存，重新整理後會失去籤詩。' : '已儲存於本機，今日可隨時重看。'}
+          </p>
+          <div className="dialog-actions">
+            <ShareButton content={{ poem: showPoem, date: today }} label="分享籤詩" />
+            <button className="dialog-action is-primary" onClick={onClose}>
+              關閉籤詩
             </button>
           </div>
-        ) : (
-          <div className="animate-stamp">
-            <div className="max-h-[min(40rem,calc(100dvh-3rem))] overflow-y-auto rounded-3xl border-4 border-yellow-500/50 bg-red-950 p-5 sm:p-8">
-              <span className="mb-4 block font-serif text-5xl font-black text-red-400 sm:mb-6 sm:text-6xl">{showPoem.level}</span>
-              <p className="mb-2 text-xs">{today} · 今日靈籤</p>
-              <h3 id="ritual-title" className="mb-4 border-y border-yellow-500/20 py-2 text-xl font-bold text-yellow-200 sm:mb-6 sm:text-2xl">
-                {showPoem.title}
-              </h3>
-              <div className="mb-6 space-y-2 font-serif text-lg leading-relaxed tracking-wide text-yellow-50 sm:mb-8 sm:text-xl sm:tracking-widest">
-                {showPoem.poem.map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </div>
-              <p className="mb-4 text-sm leading-relaxed font-bold text-yellow-500 sm:text-base">{showPoem.blessing}</p>
-              <div className="mb-4">
-                <ShareButton content={{ poem: showPoem, date: today }} label="分享籤詩" />
-              </div>
-              <button
-                type="button"
-                onClick={dismiss}
-                className="min-h-11 w-full rounded-xl bg-gradient-to-r from-yellow-400 to-yellow-600 py-4 font-black text-black shadow-lg hover:shadow-yellow-500/20"
-              >
-                關閉籤詩
-              </button>
-              <p className="mt-3 text-xs text-yellow-100/80">
-                {temporary ? '本機無法儲存，重新整理後會失去籤詩。' : '已儲存於本機，今日可隨時重看。'}
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+    </PaperDialog>
+  );
+}
+
+function FortuneCup({ shaking }: { shaking: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 260 216" className={shaking ? 'animate-shake' : ''}>
+      <defs>
+        <linearGradient id="cup-lacquer">
+          <stop stopColor="#761320" />
+          <stop offset=".32" stopColor="#d4482b" />
+          <stop offset=".66" stopColor="#b12721" />
+          <stop offset="1" stopColor="#681222" />
+        </linearGradient>
+      </defs>
+      <circle cx="130" cy="103" r="92" fill="#ffedc9" stroke="#e1bf80" />
+      <circle cx="130" cy="103" r="86" fill="none" stroke="#e1bf80" strokeDasharray="2 5" />
+      <path
+        d="M6 83h65M13 77h40q-9-15-19-5-6-17-21 5M193 123h63M204 117h42q-10-14-19-6-13-18-23 6"
+        fill="#fffaf0"
+        stroke="#d7a254"
+      />
+      <ellipse cx="130" cy="202" rx="65" ry="8" fill="#8e451d" opacity=".13" />
+      <ellipse cx="130" cy="91" rx="56" ry="13" fill="#561e1b" stroke="#ce933b" strokeWidth="4" />
+      {[-29, -19, -10, 0, 10, 19, 29].map((angle, i) => (
+        <g
+          key={angle}
+          transform={
+            'rotate(' + angle + ' 130 147) translate(0 ' + [21, 9, 15, 0, 10, 6, 18][i] + ')'
+          }
+        >
+          <rect x="123" y="7" width="14" height="126" rx="6" fill="#ffcd74" stroke="#b06a26" />
+          <rect x="124" y="8" width="12" height="21" rx="5" fill="#ab2820" />
+          <path d="M126 18l4-5 4 5-4 5z" fill="#ffe3a4" />
+          <path d="M130 36v32" stroke="#cb813b" />
+        </g>
+      ))}
+      <path
+        d="M74 91q56 22 112 0l-10 99q-46 21-92 0Z"
+        fill="url(#cup-lacquer)"
+        stroke="#862121"
+        strokeWidth="2"
+      />
+      <path d="M74 94q56 22 112 0M84 187q46 20 92 0" fill="none" stroke="#f1bd60" strokeWidth="6" />
+      <path d="M78 104q52 20 104 0M85 179q45 20 90 0" fill="none" stroke="#ffe2a0" />
+      <path d="M130 116l32 32-32 32-32-32z" fill="#ffdfa0" stroke="#f0b859" strokeWidth="3" />
+      <text x="130" y="158" fontSize="28" fill="#911c21" textAnchor="middle" fontWeight="bold">
+        福
+      </text>
+    </svg>
   );
 }

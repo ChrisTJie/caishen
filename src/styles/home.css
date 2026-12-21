@@ -1,10 +1,12 @@
 /* Shared navigation and paper background */
-.fortune-app {
+:root {
   --wine: #932126;
   --paper: #faf5eb;
   --ink: #37251f;
   --muted: #796457;
   --line: #e5d6c1;
+}
+.fortune-app {
   min-height: 100dvh;
   color: var(--ink);
   background: radial-gradient(ellipse at 50% 10%, #fffaf2, transparent 70%), var(--paper);

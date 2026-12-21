@@ -1,0 +1,356 @@
+/* Native dialogs also render outside the app through the share portal. */
+.paper-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #d9b483;
+  border-radius: 24px;
+  width: min(28rem, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 20px 72px #30130e4d;
+  overflow-wrap: anywhere;
+}
+.paper-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.paper-dialog::backdrop {
+  background: #29151099;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paper-dialog[open] {
+    animation: pop-in 0.18s ease-out;
+  }
+  .poem-seal {
+    animation: pop-in 0.25s ease-out;
+  }
+}
+.paper-dialog :is(button, summary) {
+  cursor: pointer;
+}
+.paper-dialog button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.paper-dialog :focus-visible {
+  outline: 3px solid #bd7518;
+  outline-offset: 2px;
+}
+.dialog-head,
+.dialog-head h2,
+.dialog-head button,
+.dialog-action,
+.dialog-options button,
+.dialog-actions .share-trigger,
+.share-paging,
+.sound-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dialog-head {
+  flex: none;
+  justify-content: space-between;
+  padding: 10px 14px 10px 20px;
+  background:
+    radial-gradient(ellipse at 70% 130%, #cc5024, transparent 72%),
+    linear-gradient(115deg, #79111f, #a5231e, #6d121e);
+  color: #fff1cb;
+  border-bottom: 2px solid #dbac60;
+}
+.dialog-head h2 {
+  font: 900 1.3rem/1.35 var(--font-serif);
+  letter-spacing: 0.07em;
+}
+.dialog-head h2 span {
+  text-wrap: balance;
+}
+.dialog-head button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  border-radius: 50%;
+  background: #ffffff16;
+}
+.dialog-head button:hover {
+  background: #ffffff30;
+}
+.dialog-head button:focus-visible {
+  outline-color: #ffe3a2;
+}
+.dialog-body {
+  min-height: 0;
+  padding: clamp(14px, 4vw, 22px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #c6ae91 transparent;
+}
+.dialog-body .paper-hint,
+.dialog-body .field-error {
+  font-size: 0.85rem;
+}
+.dialog-actions,
+.dialog-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.dialog-actions {
+  margin-top: 14px;
+}
+.dialog-action,
+.dialog-options button,
+.dialog-actions .share-trigger {
+  min-height: 46px;
+  border: 1px solid #d7bca1;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  padding: 10px 12px;
+  font-weight: 700;
+  justify-content: center;
+  text-align: center;
+  background: #fffdf8;
+  color: var(--wine);
+  text-decoration: none;
+}
+.dialog-actions > * {
+  flex: 1 1 6.75rem;
+  min-width: 0;
+}
+.dialog-action.is-primary,
+.dialog-options button[aria-pressed='true'] {
+  background: var(--wine);
+  color: white;
+  border-color: var(--wine);
+}
+.dialog-action.is-line {
+  background: #087344;
+  color: white;
+  border-color: #087344;
+}
+.dialog-action:hover,
+.dialog-options button:hover,
+.dialog-actions .share-trigger:hover {
+  filter: brightness(0.94);
+}
+.dialog-body svg {
+  flex: none;
+}
+
+/* Preferences */
+.dialog-settings {
+  border-radius: 16px;
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+.dialog-settings fieldset {
+  min-width: 0;
+  padding-block: 16px;
+}
+.dialog-settings fieldset + fieldset,
+.sound-setting {
+  border-top: 1px solid var(--line);
+}
+.dialog-settings legend {
+  float: left;
+  width: 100%;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.dialog-settings .paper-hint {
+  clear: both;
+  display: block;
+}
+.dialog-options {
+  margin-top: 12px;
+  gap: 7px;
+}
+.dialog-options button {
+  flex: 1 1 6.75rem;
+  min-width: 0;
+  padding-inline: 8px;
+  gap: 4px;
+  white-space: normal;
+}
+.dialog-options span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: #ffe5ae;
+  color: #731e1d;
+  font-size: 0.8rem;
+  border-radius: 50%;
+}
+.sound-setting {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding-block: 14px;
+}
+.sound-toggle {
+  flex: none;
+  width: 48px;
+  padding: 4px;
+  border-radius: 30px;
+  background: #8c7b6f;
+}
+.sound-toggle::after {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+[aria-checked='true'] .sound-toggle {
+  background: var(--wine);
+}
+[aria-checked='true'] .sound-toggle::after {
+  margin-left: auto;
+}
+
+/* Share preview */
+.share-content {
+  text-align: center;
+}
+.share-preview {
+  margin-inline: auto;
+  width: min(100%, 38dvh);
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 5px 14px #5a211d21;
+}
+.share-paging {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+.share-content .paper-hint {
+  margin-top: 10px;
+}
+.share-content details {
+  border-top: 1px solid var(--line);
+}
+.share-content [role='status'] {
+  color: var(--wine);
+}
+
+/* Daily draw */
+.ritual-start,
+.ritual-result {
+  text-align: center;
+}
+.ritual-date {
+  font-size: 0.875rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+.ritual-tube {
+  display: block;
+  margin: 8px auto;
+  padding: 6px;
+  width: min(100%, 17rem);
+  border-radius: 20px;
+  font-weight: 700;
+  color: var(--wine);
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.ritual-tube svg {
+  width: 100%;
+  max-height: 32dvh;
+  margin-bottom: 12px;
+  pointer-events: none;
+}
+.ritual-progress {
+  display: block;
+  margin: 0 auto 18px;
+  width: min(88%, 14rem);
+  appearance: none;
+  height: 7px;
+  background: #eadbc4;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ritual-progress::-webkit-progress-bar {
+  background: #eadbc4;
+}
+.ritual-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #ab2424, #de9a32);
+}
+.ritual-progress::-moz-progress-bar {
+  background: var(--wine);
+}
+.ritual-start .dialog-action {
+  margin-top: 14px;
+  width: 100%;
+}
+.poem-paper {
+  border: 1px solid #d7aa6a;
+  outline: 1px solid #ebd5ab;
+  outline-offset: -7px;
+  border-radius: 16px;
+  padding: 22px 16px;
+  background: radial-gradient(ellipse at top, #fff1c9, transparent 65%), #fffdf7;
+  margin-bottom: 14px;
+}
+.poem-paper h3 {
+  font: 900 1.65rem/1.45 var(--font-serif);
+  color: var(--wine);
+  letter-spacing: 0.08em;
+  margin: 12px 0;
+}
+.poem-paper h3:focus {
+  outline: none;
+}
+.poem-seal {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 10px;
+  border: 3px double #ffe5a3;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 1.25rem;
+  color: #fff5d3;
+  background: #a32221;
+  transform: rotate(-5deg);
+}
+.poem-lines {
+  font: 700 1.22rem/1.95 var(--font-serif);
+  letter-spacing: 0.1em;
+}
+.poem-blessing {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e8cfa6;
+  color: var(--wine);
+  font-weight: 700;
+}
+@media (max-width: 380px) {
+  .dialog-settings {
+    padding-inline: 10px;
+  }
+  .dialog-action,
+  .dialog-actions .share-trigger {
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 380px) {
+  .dialog-head {
+    padding-block: 3px;
+  }
+}

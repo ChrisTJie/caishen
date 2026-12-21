@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { useEffect, useState } from 'react';
+import { Icon } from '../layout/Icon';
 import { useShareFeedback } from '../../hooks/useShareFeedback';
 import {
   formatShareText,
@@ -11,11 +11,9 @@ import {
 import { createShareCard, numberPages } from '../../lib/shareCard';
 import { Toast } from './Toast';
 
-const action =
-  'flex min-h-11 items-center justify-center rounded-xl border border-amber-200/40 px-2 text-sm font-bold hover:brightness-110 disabled:opacity-40';
+const action = 'dialog-action';
 interface Props {
   content: ShareContent;
-  onClose: () => void;
 }
 
 function Preview({
@@ -29,7 +27,6 @@ function Preview({
 }) {
   const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [error, setError] = useState('');
-  const [feedback, setFeedback] = useState('');
   useEffect(() => {
     let disposed = false;
     let url: string;
@@ -59,11 +56,19 @@ function Preview({
         製作分享圖…
       </p>
     );
+  return <SharePreview content={content} image={image} />;
+}
+
+export function SharePreview({
+  content,
+  image,
+}: Pick<Props, 'content'> & { image: { file: File; url: string } }) {
+  const [feedback, setFeedback] = useState('');
   const canShare = supportsImageShare(image.file);
   return (
     <>
       <img
-        className="mx-auto h-auto max-h-[48dvh] w-auto max-w-full rounded-lg shadow-xl"
+        className="share-preview"
         width="1080"
         height="1350"
         src={image.url}
@@ -71,10 +76,10 @@ function Preview({
           'poem' in content ? content.poem.title + '籤詩分享圖' : content.gameName + '號碼分享圖'
         }
       />
-      <div className={'mt-4 grid gap-2 ' + (canShare ? 'grid-cols-2' : '')}>
+      <div className="dialog-actions">
         {canShare && (
           <button
-            className={action + ' bg-amber-300 text-red-950'}
+            className={action + ' is-primary'}
             onClick={async () => {
               const result = await shareImage(image.file);
               setFeedback(result === 'failed' ? '無法分享圖片，請先下載 PNG。' : '');
@@ -84,14 +89,14 @@ function Preview({
           </button>
         )}
         <a
-          className={action + ' bg-amber-100 text-red-950'}
+          className={canShare ? action : action + ' is-primary'}
           href={image.url}
           download={image.file.name}
         >
-          下載 PNG
+          <Icon name="download" size={17} /> 下載 PNG
         </a>
       </div>
-      <p className="my-2 text-xs leading-5 text-amber-100/80">
+      <p className="paper-hint">
         {canShare
           ? '分享圖片時可在系統選單選擇 LINE。'
           : '傳送圖片到 LINE 請先下載，或長按圖片儲存。'}
@@ -101,44 +106,22 @@ function Preview({
   );
 }
 
-export default function ShareDialog({ content, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
+export default function ShareDialog({ content }: Props) {
   const [page, setPage] = useState(0);
   const [pages] = useState(() => ('sets' in content ? numberPages(content) : []));
   const { share, message } = useShareFeedback();
   const text = formatShareText(content);
   const line = lineShareUrl(text);
-  useLockBodyScroll(true);
-  useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      aria-label="分享預覽"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onKeyDown={(event) => event.stopPropagation()}
-      className="fixed inset-0 m-auto max-h-[94dvh] w-[min(92vw,26rem)] max-w-none overflow-y-auto rounded-3xl border border-amber-400/50 bg-[#43090c] p-4 text-center text-amber-50 shadow-2xl backdrop:bg-black/75"
-    >
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-bold tracking-widest">
-          {'poem' in content ? '籤詩分享圖' : '號碼分享圖'}
-        </h2>
-        <button type="button" className="min-h-11 px-2 text-sm text-amber-200" onClick={onClose}>
-          關閉預覽
-        </button>
-      </div>
+    <div className="share-content">
       {pages.length > 1 && (
-        <div className="mb-2 flex items-center justify-between text-sm">
+        <div className="share-paging">
           <button className={action} disabled={page === 0} onClick={() => setPage(page - 1)}>
             上一張
           </button>
-          圖片 {page + 1} / {pages.length}
+          <span aria-live="polite">
+            {page + 1} / {pages.length}
+          </span>
           <button
             className={action}
             disabled={page + 1 === pages.length}
@@ -149,14 +132,9 @@ export default function ShareDialog({ content, onClose }: Props) {
         </div>
       )}
       <Preview key={page} content={content} page={page} pages={pages} />
-      <div className="grid grid-cols-2 gap-2">
+      <div className="dialog-actions">
         {line.length <= 2000 ? (
-          <a
-            href={line}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={action + ' border-transparent bg-[#087d41] text-white'}
-          >
+          <a href={line} target="_blank" rel="noopener noreferrer" className={action + ' is-line'}>
             LINE 文字分享
           </a>
         ) : (
@@ -168,9 +146,9 @@ export default function ShareDialog({ content, onClose }: Props) {
       </div>
       {message && <Toast message={message} />}
       <details className="mt-3 text-left text-sm">
-        <summary className="cursor-pointer py-2 text-amber-200">查看分享文字</summary>
+        <summary className="min-h-11 py-3 font-bold text-[var(--wine)]">查看分享文字</summary>
         <p className="break-words whitespace-pre-wrap select-text">{text}</p>
       </details>
-    </dialog>
+    </div>
   );
 }

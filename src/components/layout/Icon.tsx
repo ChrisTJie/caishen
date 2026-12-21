@@ -1,4 +1,7 @@
 const shapes = {
+  share: 'M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  close: 'M6 6l12 12M18 6 6 18',
   home: 'M3 10 12 3l9 7v10H15v-7H9v7H3z',
   sliders:
     'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
