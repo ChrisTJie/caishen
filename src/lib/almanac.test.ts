@@ -38,6 +38,20 @@ describe('tianShenFor', () => {
 });
 
 describe('getAlmanacDay', () => {
+  it('keeps full-day activity lists separate from hourly guidance', () => {
+    const day = getAlmanacDay('2024-02-10')!;
+    expect(day.dayYi.slice(0, 3)).toEqual(['嫁娶', '開光', '求嗣']);
+    expect(day.dayYi).toContain('會親友');
+    expect(day.dayJi.slice(0, 3)).toEqual(['入宅', '移徙', '出火']);
+    expect(day.dayJi).toContain('開市');
+  });
+
+  it('preserves explicit no-taboo days and traditional calendar terms', () => {
+    const day = getAlmanacDay('2026-01-06')!;
+    expect(day.dayYi).toEqual(['祭祀', '解除', '修飾垣牆', '平治道塗', '餘事勿取']);
+    expect(day.dayJi).toEqual(['無']);
+  });
+
   it('returns null for an invalid date', () => {
     expect(getAlmanacDay('2026-02-31')).toBeNull();
   });

@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { isRitualComplete, tickRitualProgress } from '../../lib/ritual';
-import { POEMS } from '../../constants';
+import { useFortune } from '../../context/FortuneContext';
 import { audioService } from '../../lib/audio';
 import { useDismiss } from '../../hooks/useDismiss';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
-import type { FortunePoem } from '../../types';
 
 interface FortuneRitualProps {
-  onComplete: (poem: FortunePoem) => void;
   onClose: () => void;
 }
 
-export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
+export function FortuneRitual({ onClose }: FortuneRitualProps) {
   const [isShaking, setIsShaking] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [showPoem, setShowPoem] = useState<FortunePoem | null>(null);
+  const { poem: showPoem, draw, today, temporary } = useFortune();
   const timerRef = useRef<number | null>(null);
   const progressRef = useRef(0);
   const finishedRef = useRef(false);
@@ -40,17 +38,19 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
   useLockBodyScroll(true);
   useFocusTrap(true, containerRef, dismiss);
 
-  useEffect(() => () => clearTimer(), [clearTimer]);
+  useEffect(() => {
+    if (showPoem) containerRef.current?.querySelector('button')?.focus({ preventScroll: true });
+    return clearTimer;
+  }, [clearTimer, showPoem]);
 
   const handleFinish = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
     clearTimer();
     setIsShaking(false);
-    const randomPoem = POEMS[Math.floor(Math.random() * POEMS.length)];
-    setShowPoem(randomPoem);
+    draw();
     void audioService.playWin();
-  }, [clearTimer]);
+  }, [clearTimer, draw]);
 
   const handleStart = useCallback(() => {
     if (finishedRef.current || showPoem) return;
@@ -109,7 +109,7 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
               id="ritual-title"
               className="mb-6 bg-gradient-to-b from-yellow-200 to-yellow-600 bg-clip-text text-2xl font-black tracking-wide text-transparent sm:mb-8 sm:text-3xl sm:tracking-widest"
             >
-              感應意念 • 祈求靈籤
+              每日一籤
             </h2>
 
             <div
@@ -127,6 +127,8 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
                 handleStart();
               }}
               onTouchEnd={handleEnd}
+              onTouchCancel={handleEnd}
+              onBlur={handleEnd}
               onKeyDown={onKeyDown}
               onKeyUp={onKeyUp}
             >
@@ -166,7 +168,8 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
           <div className="animate-stamp">
             <div className="max-h-[min(40rem,calc(100dvh-3rem))] overflow-y-auto rounded-3xl border-4 border-yellow-500/50 bg-red-950 p-5 sm:p-8">
               <span className="mb-4 block font-serif text-5xl font-black text-red-400 sm:mb-6 sm:text-6xl">{showPoem.level}</span>
-              <h3 className="mb-4 border-y border-yellow-500/20 py-2 text-xl font-bold text-yellow-200 sm:mb-6 sm:text-2xl">
+              <p className="mb-2 text-xs">{today} · 今日靈籤</p>
+              <h3 id="ritual-title" className="mb-4 border-y border-yellow-500/20 py-2 text-xl font-bold text-yellow-200 sm:mb-6 sm:text-2xl">
                 {showPoem.title}
               </h3>
               <div className="mb-6 space-y-2 font-serif text-lg leading-relaxed tracking-wide text-yellow-50 sm:mb-8 sm:text-xl sm:tracking-widest">
@@ -177,11 +180,14 @@ export function FortuneRitual({ onComplete, onClose }: FortuneRitualProps) {
               <p className="mb-8 text-sm leading-relaxed font-bold text-yellow-500 sm:text-base">{showPoem.blessing}</p>
               <button
                 type="button"
-                onClick={() => onComplete(showPoem)}
+                onClick={dismiss}
                 className="min-h-11 w-full rounded-xl bg-gradient-to-r from-yellow-400 to-yellow-600 py-4 font-black text-black shadow-lg hover:shadow-yellow-500/20"
               >
-                領取籤詩並回頁面
+                關閉籤詩
               </button>
+              <p className="mt-3 text-xs text-yellow-100/80">
+                {temporary ? '本機無法儲存，重新整理後會失去籤詩。' : '已儲存於本機，今日可隨時重看。'}
+              </p>
             </div>
           </div>
         )}

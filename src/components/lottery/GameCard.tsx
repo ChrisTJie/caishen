@@ -259,7 +259,7 @@ export function GameCard({ config, onSave }: GameCardProps) {
                   <div className="rounded-xl border-4 border-red-500/30 bg-red-500/5 p-3">
                     <div className="border-2 border-red-500/30 px-6 py-3">
                       <span className="font-serif text-4xl font-black tracking-wider text-red-500/25 sm:text-6xl md:text-8xl md:tracking-[0.2em]">
-                        {poem?.level ?? '大吉'}
+                        {poem?.level ?? '納福'}
                       </span>
                     </div>
                   </div>

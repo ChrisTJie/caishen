@@ -19,6 +19,8 @@ export interface TianShenMark extends TianShenConsideration {
 
 export interface AlmanacDay {
   ymd: string;
+  dayYi: string[];
+  dayJi: string[];
   lunarDate: string;
   yearGanZhi: string;
   monthGanZhi: string;
@@ -180,6 +182,85 @@ const SIMPLIFIED_CHARS: Record<string, string> = {
   处: '處',
 };
 
+// Calendar activity labels have context-specific forms, e.g. 理发 → 理髮.
+const ACTIVITY_CHARS: Record<string, string> = {
+  开: '開',
+  绘: '繪',
+  齐: '齊',
+  斋: '齋',
+  庙: '廟',
+  谢: '謝',
+  订: '訂',
+  纳: '納',
+  问: '問',
+  归: '歸',
+  宁: '寧',
+  帐: '帳',
+  进: '進',
+  坟: '墳',
+  启: '啟',
+  钻: '鑽',
+  寿: '壽',
+  殓: '殮',
+  门: '門',
+  动: '動',
+  竖: '豎',
+  坏: '壞',
+  补: '補',
+  盖: '蓋',
+  厕: '廁',
+  仓: '倉',
+  涂: '塗',
+  桥: '橋',
+  筑: '築',
+  扫: '掃',
+  饰: '飾',
+  墙: '牆',
+  挂: '掛',
+  财: '財',
+  买: '買',
+  车: '車',
+  产: '產',
+  佣: '傭',
+  货: '貨',
+  机: '機',
+  经: '經',
+  络: '絡',
+  酝: '醞',
+  酿: '釀',
+  铸: '鑄',
+  渔: '漁',
+  结: '結',
+  网: '網',
+  养: '養',
+  习: '習',
+  艺: '藝',
+  学: '學',
+  发: '髮',
+  见: '見',
+  贵: '貴',
+  针: '針',
+  头: '頭',
+  猎: '獵',
+  会: '會',
+  亲: '親',
+  医: '醫',
+  词: '詞',
+  讼: '訟',
+  库: '庫',
+  疗: '療',
+  诸: '諸',
+  馀: '餘',
+  丧: '喪',
+  断: '斷',
+  蚁: '蟻',
+  无: '無',
+};
+
+function activityLabel(label: string): string {
+  return Array.from(toTraditional(label), (char) => ACTIVITY_CHARS[char] ?? char).join('');
+}
+
 export function toTraditional(value: string): string {
   return Array.from(value, (char) => SIMPLIFIED_CHARS[char] ?? char).join('');
 }
@@ -238,6 +319,8 @@ export function getAlmanacDay(ymd: string): AlmanacDay | null {
 
   return {
     ymd,
+    dayYi: lunar.getDayYi().map(activityLabel),
+    dayJi: lunar.getDayJi().map(activityLabel),
     lunarDate,
     yearGanZhi,
     monthGanZhi: lunar.getMonthInGanZhi(),

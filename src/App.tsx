@@ -5,6 +5,7 @@ import { GameCard } from './components/lottery/GameCard';
 import { HistoryPanel } from './components/lottery/HistoryPanel';
 import { CustomLottery } from './components/lottery/CustomLottery';
 import { FortuneRitual } from './components/ritual/FortuneRitual';
+import { DailyFortune } from './components/ritual/DailyFortune';
 import { GoldDustCursor } from './components/layout/GoldDustCursor';
 import { Lanterns } from './components/layout/Lanterns';
 import { Particles } from './components/layout/Particles';
@@ -27,7 +28,7 @@ function AppShell() {
   const [isRitualOpen, setIsRitualOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const { addToHistory, ...historyProps } = useHistory();
-  const { poem, setPoem } = useFortune();
+  const { poem, today } = useFortune();
 
   const toggleBGM = async () => {
     if (isBGMOn) {
@@ -70,13 +71,7 @@ function AppShell() {
       ) : null}
 
       {isRitualOpen ? (
-        <FortuneRitual
-          onComplete={(nextPoem) => {
-            setPoem(nextPoem);
-            setIsRitualOpen(false);
-          }}
-          onClose={closeRitual}
-        />
+        <FortuneRitual key={today} onClose={closeRitual} />
       ) : null}
 
       <nav className="fixed top-0 right-0 left-0 z-[100] flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto bg-red-950/92 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:top-6 md:right-6 md:left-auto md:w-auto md:overflow-visible md:bg-transparent md:p-0 md:pt-0 md:gap-4">
@@ -126,7 +121,7 @@ function AppShell() {
           onClick={() => setIsRitualOpen(true)}
           className="min-h-11 rounded-full border border-red-400/70 bg-red-800 px-3 py-2 text-xs font-bold text-red-50 shadow-lg transition-colors hover:bg-red-700 md:px-4 md:text-sm"
         >
-          求籤
+          {poem ? '看籤' : '求籤'}
         </button>
         <button
           type="button"
@@ -168,7 +163,7 @@ function AppShell() {
             <span className="hidden text-yellow-500/50 md:block">•</span>
             <span className="text-sm text-yellow-100 drop-shadow md:text-base md:opacity-90">馬到成功 • 財源廣進</span>
           </div>
-          {poem ? (
+          {poem && currentPage !== 'home' ? (
             <p
               className="mx-auto mt-5 max-w-xl break-words px-1 text-sm leading-relaxed tracking-normal text-yellow-50 md:tracking-widest"
               role="status"
@@ -182,6 +177,10 @@ function AppShell() {
       <div key={currentPage} className="animate-page-in">
         {currentPage === 'home' ? (
           <main className="relative z-10 container mx-auto max-w-6xl px-4 pb-8">
+            <DailyFortune
+              onOpen={() => setIsRitualOpen(true)}
+              onShichen={() => setCurrentPage('shichen')}
+            />
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-3">
               {Object.values(LOTTERY_GAMES).map((game) => (
                 <GameCard

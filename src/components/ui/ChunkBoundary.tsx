@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 
 interface ChunkBoundaryProps {
   children: ReactNode;
+  fallback?: ReactNode;
 }
 
 interface ChunkBoundaryState {
@@ -17,6 +18,7 @@ export class ChunkBoundary extends Component<ChunkBoundaryProps, ChunkBoundarySt
 
   render() {
     if (!this.state.failed) return this.props.children;
+    if (this.props.fallback) return this.props.fallback;
     return (
       <div className="py-24 text-center" role="alert">
         <p className="mb-4 text-sm text-yellow-100">時辰表載入失敗</p>

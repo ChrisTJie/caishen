@@ -188,7 +188,7 @@ export function CustomLottery({ onSave }: CustomLotteryProps) {
               ))}
             </div>
             <div className="mt-6 text-center font-serif text-xl font-black tracking-wide text-yellow-300 sm:mt-8 sm:text-2xl sm:tracking-widest">
-              {poem ? `${poem.level} • ${poem.title}` : '大吉 • 利見大人'}
+              {poem ? `${poem.level} • ${poem.title}` : '財星高照'}
             </div>
             {result && !loading && shareText ? (
               <div className="mt-8 flex justify-center">
