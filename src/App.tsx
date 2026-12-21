@@ -26,7 +26,7 @@ function AppShell() {
   const [isBGMOn, setIsBGMOn] = useState(false);
   const [isRitualOpen, setIsRitualOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const { history, addToHistory, clearHistory } = useHistory();
+  const { addToHistory, ...historyProps } = useHistory();
   const { poem, setPoem } = useFortune();
 
   const toggleBGM = async () => {
@@ -66,7 +66,7 @@ function AppShell() {
       <WarningFooter />
 
       {isHistoryOpen ? (
-        <HistoryPanel history={history} onClear={clearHistory} onClose={closeHistory} />
+        <HistoryPanel {...historyProps} onClose={closeHistory} />
       ) : null}
 
       {isRitualOpen ? (

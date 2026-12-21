@@ -1,14 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
-import { HISTORY_LIMIT } from '../constants';
-import { loadHistory, saveHistory, createId } from '../lib/history';
+import { useCallback, useRef, useState } from 'react';
+import { loadHistory, saveHistory, createId, prependHistory, mergeBackup } from '../lib/history';
 import type { FortunePoem, HistoryItem, NumberSet } from '../types';
 
 export function useHistory() {
-  const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
-
-  useEffect(() => {
-    saveHistory(history);
-  }, [history]);
+  const [history, setHistory] = useState(loadHistory);
+  const [warning, setWarning] = useState('');
+  const current = useRef(history);
+  const update = useCallback((items: HistoryItem[]) => {
+    current.current = items;
+    setHistory(items);
+    try {
+      saveHistory(items);
+      setWarning('');
+    } catch {
+      setWarning('無法儲存變更，請在離開前匯出備份。');
+    }
+  }, []);
 
   const addToHistory = useCallback(
     (gameName: string, sets: NumberSet[], fortune?: FortunePoem | null) => {
@@ -21,14 +28,32 @@ export function useHistory() {
         fortuneTitle: fortune?.title,
         fortuneLevel: fortune?.level,
       };
-      setHistory((prev) => [item, ...prev].slice(0, HISTORY_LIMIT));
+      const next = prependHistory(current.current, item);
+      if (next === current.current) setWarning('已收藏 100 筆，本次未儲存。請取消部分收藏。');
+      else update(next);
     },
-    [],
+    [update],
   );
 
-  const clearHistory = useCallback(() => {
-    setHistory([]);
-  }, []);
+  function onImport(raw: string) {
+    const next = mergeBackup(current.current, raw);
+    const count = next.length - current.current.length;
+    if (count) update(next);
+    return count;
+  }
 
-  return { history, addToHistory, clearHistory };
+  return {
+    history,
+    warning,
+    addToHistory,
+    onImport,
+    onClear: () => update([]),
+    onRemove: (id: string) => update(current.current.filter((item) => item.id !== id)),
+    onFavorite: (id: string) =>
+      update(
+        current.current.map((item) =>
+          item.id === id ? { ...item, favorite: !item.favorite } : item,
+        ),
+      ),
+  };
 }

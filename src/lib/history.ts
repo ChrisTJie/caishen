@@ -47,7 +47,11 @@ export function normalizeHistoryItem(raw: unknown): HistoryItem | null {
   return {
     id: item.id,
     gameName: item.gameName,
-    timestamp: typeof item.timestamp === 'number' ? item.timestamp : Date.now(),
+    timestamp:
+      typeof item.timestamp === 'number' && Number.isFinite(new Date(item.timestamp).getTime())
+        ? item.timestamp
+        : Date.now(),
+    ...(item.favorite === true && { favorite: true }),
     source: 'random',
     sets,
     fortuneTitle: typeof item.fortuneTitle === 'string' ? item.fortuneTitle : undefined,
@@ -85,4 +89,40 @@ export function loadHistory(): HistoryItem[] {
 export function saveHistory(items: HistoryItem[]): void {
   if (typeof localStorage === 'undefined') return;
   localStorage.setItem(HISTORY_KEY, serializeHistory(items));
+}
+
+export function prependHistory(items: HistoryItem[], item: HistoryItem) {
+  const next = [item, ...items];
+  if (next.length > HISTORY_LIMIT) {
+    let oldest = next.length - 1;
+    while (oldest > 0 && next[oldest].favorite) oldest--;
+    if (oldest <= 0) return items;
+    next.splice(oldest, 1);
+  }
+  return next;
+}
+
+const taipei = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' });
+export function historyDate(timestamp: number) {
+  return taipei.format(timestamp);
+}
+
+export function mergeBackup(items: HistoryItem[], raw: string) {
+  const data: unknown = JSON.parse(raw);
+  if (!Array.isArray(data) || !data.length || data.length > HISTORY_LIMIT)
+    throw new Error('備份筆數不符');
+  const byId = new Map(items.map((item) => [item.id, item]));
+  for (const entry of data) {
+    const item = normalizeHistoryItem(entry);
+    if (
+      !item ||
+      !item.id ||
+      item.timestamp !== entry.timestamp ||
+      JSON.stringify(item.sets) !== JSON.stringify(entry.sets)
+    )
+      throw new Error('紀錄格式錯誤');
+    if (!byId.has(item.id)) byId.set(item.id, item);
+  }
+  if (byId.size > HISTORY_LIMIT) throw new Error('合併後超過 100 筆，請先整理紀錄');
+  return [...byId.values()].sort((a, b) => b.timestamp - a.timestamp);
 }

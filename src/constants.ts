@@ -52,7 +52,7 @@ export const POEMS: FortunePoem[] = [
   },
 ];
 
-export const HISTORY_LIMIT = 10;
+export const HISTORY_LIMIT = 100;
 export const PRESET_LIMIT = 8;
 export const DEFAULT_SET_COUNTS = [1, 5] as const;
 export const SET_CATEGORY_LABELS = ['甲組', '乙組', '丙組', '丁組', '戊組'] as const;
